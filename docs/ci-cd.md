@@ -1,0 +1,117 @@
+# CampusFind delivery workflow
+
+Target: feature branch → PR + CI + Vercel Preview → review → merge `main` →
+CI `validate` passes on the merged commit → Vercel promotes Production → HTTP smoke.
+
+## Activation status
+
+Prepared in `codex/ci-gated-production` on 2026-11-18. Repository configuration
+alone does not activate GitHub branch protection or Vercel Deployment Checks.
+Remote settings and the first complete release must be verified after activation.
+GitHub MCP was installed during preparation; it must be loaded and authenticated
+before remote GitHub changes can be made through MCP.
+
+## Required GitHub settings
+
+Protect `main` with an active branch ruleset:
+
+- Require a pull request and one approval from another collaborator. Dismiss
+  stale approvals when new commits arrive; resolve review conversations.
+- Require the GitHub Actions `validate` check and an up-to-date branch.
+- Require the `Vercel – campusfind-serverless-3btc` Preview result on the PR.
+- Block force pushes and branch deletion; apply rules to administrators without
+  an everyday bypass. A sole author needs another collaborator for approval.
+
+Keep the `validate` job name unique and stable. It runs for PRs, pushes to `main`
+and manual dispatch. Its offline configuration is intentionally separate from
+the environment of a real deployment. Do not use `pull_request_target` to execute
+untrusted PR code with credentials.
+
+## Required Vercel settings
+
+Project: `campusfind-serverless-3btc`, team `Atunas`.
+Repository: `aanhtuan/campusfind-serverless`, Production branch `main`.
+
+1. Keep Git integration and automatic Production domain assignment enabled.
+2. In **Build and Deployment → Deployment Checks → Add Checks**, select
+   **GitHub** and require **validate**. This is the release gate: Vercel may
+   build in parallel, but must wait for CI on that same commit before assigning
+   the Production domains. A failed or missing check must not be force-promoted.
+3. In **Git**, enable **deployment_status Events** so the post-deploy smoke
+   workflow runs. Keep Preview deployment enabled for feature branches.
+4. Use Node 22.x and existing build/install commands. Confirm the three public
+   application variables are configured for their intended environments.
+   Production `NEXT_PUBLIC_SITE_URL` must be exactly
+   `https://campusfind-serverless-3btc.vercel.app`; public variables require a
+   rebuild after changes. Review an exact Preview origin separately if testing
+   independent Preview authentication.
+
+Native GitHub Deployment Checks reuse the existing Vercel Git integration;
+no new deploy token, service-role credential or separate deploy job is needed.
+See [Vercel Deployment Checks](https://vercel.com/docs/deployment-checks).
+
+## Per-change procedure
+
+1. Create a dedicated branch from current `main`, commit scoped changes and open
+   a PR using the template. Preserve unrelated local work.
+2. Wait for CI and Preview; test affected UI/flows and record the actual Preview
+   URL, results and limitations. HTTP smoke is not authenticated end-to-end QA.
+3. Obtain independent review, resolve comments, update the branch and merge only
+   when required checks pass. Do not approve your own PR or bypass the rules.
+4. Confirm CI `validate` and the Vercel deployment reference the same merged SHA.
+   Vercel must hold domain assignment while `validate` is pending or failed.
+5. Verify Production promotion and the **Deployment smoke** workflow. The smoke
+   checks the canonical site, uses no credentials, sends no emails and writes no
+   user data. It does not certify which SHA is currently served: compare the
+   current Production deployment SHA separately in Vercel.
+
+Run HTTP checks manually with:
+
+```sh
+npm run test:deployment
+# Against the offline local production build with matching SITE_URL:
+npm run test:deployment -- http://localhost:3100
+```
+
+## Failure and recovery
+
+CI failure: fix the branch and rerun checks; retain the current healthy release.
+Build/check failure: leave the failed deployment unpromoted. Do not use Force
+Promote or weaken required checks.
+
+Post-release smoke/runtime failure: inspect failing routes and Vercel runtime
+logs, record the failing SHA, and use Vercel's rollback operation to select the
+previous known healthy Production deployment. Verify the canonical site's HTTP
+checks again, then submit a fix through a new PR. Do not automatically revert
+database changes; review their data implications separately. Rollback is an
+operator action, not implemented as automatic deletion/redeployment here.
+
+## Acceptance evidence to capture
+
+- Active `main` ruleset, required checks, review requirement and bypass state.
+- Vercel `validate` Deployment Check and enabled deployment-status events.
+- PR CI and Preview results; reviewer and merged SHA.
+- CI on that SHA, Production promotion, and successful post-deploy smoke.
+- A deliberately failed check on a disposable feature PR must block merging.
+  Verify the Production gate without intentionally publishing broken code.
+
+Baseline observation on 2026-11-18: the existing Production deployment is Ready,
+but an anonymous GET to `/dashboard` returned HTTP 503. The Production environment
+list showed no `NEXT_PUBLIC_SITE_URL`; confirm the runtime diagnostics and exact
+environment configuration before a new release. Do not label the current hosted
+application healthy based on its landing page alone.
+
+## Local preparation verification (2026-11-18)
+
+- PASS: lint, 120/120 unit tests, production build and typecheck on Next 16.4.6.
+- PASS: `npm audit --omit=dev` reports zero vulnerabilities after the patch update.
+- PASS: both workflow YAML files parse; package/lockfile agree on Node 22.x.
+- PASS: existing local HTTP Auth smoke and 12/12 new deployment checks against
+  the local production server with offline fixture configuration.
+- PASS: a temporary HTTP fixture confirms the new checker accepts healthy
+  routes, fails when protected routes return 503, and rejects an untrusted origin.
+- FAIL: current hosted baseline passes 6/12 checks; all six tested protected
+  routes return 503 instead of the required login redirect.
+- NOT RUN: remote ruleset/check activation, PR/Preview review, merge and a new
+  gated Production release. No authenticated hosted flows or email delivery
+  were exercised by these checks.

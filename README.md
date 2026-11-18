@@ -65,6 +65,11 @@ scripts/                  Explicitly gated loopback fixture/browser runners
 
 ## Release and Git control
 
+The [CI/CD activation checklist and recovery procedure](docs/ci-cd.md) describes
+the required PR review, CI, Preview and Production checks. The repository files
+prepare this workflow; remote GitHub/Vercel settings need separate activation
+and verification before calling the pipeline fully enforced.
+
 Work from the latest fetched `origin/main` on dedicated `feat/`, `fix/`, `chore/`, `test/` or `docs/` branches. The current integration uses `feat/integrate-campusfind-mvp`, based on `768365c` (the Vietnamese UI redesign). Preserve unrelated worktrees/local changes; review the exact diff before staging. Commit, push, PR, merge, hosted migrations/settings/fixtures and deployment require explicit authorization. Never force push or commit `.env.local`, private keys, tokens, caches or generated build output.
 
 Cloud release uses the existing Supabase development project plus Vercel, with no new paid service or separate backend. [Deployment preparation](docs/mvp-deployment.md) specifies ordering, environment scopes, Auth redirects, the migration/function gate and hosted acceptance. Do not treat a local PASS as hosted E2E or a production-readiness claim.

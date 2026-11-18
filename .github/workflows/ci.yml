@@ -57,3 +57,11 @@ jobs:
       - name: Production dependency audit
         if: ${{ !cancelled() }}
         run: npm audit --omit=dev
+      - name: Save HTTP server diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-http-smoke-log
+          path: ${{ runner.temp }}/next-start.log
+          if-no-files-found: ignore
+          retention-days: 7
