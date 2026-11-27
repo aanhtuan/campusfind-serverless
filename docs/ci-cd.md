@@ -50,6 +50,19 @@ Native GitHub Deployment Checks reuse the existing Vercel Git integration;
 no new deploy token, service-role credential or separate deploy job is needed.
 See [Vercel Deployment Checks](https://vercel.com/docs/deployment-checks).
 
+## Build configuration gate
+
+`npm run build` runs `scripts/check-build-env.mjs` through npm's `prebuild`
+hook. It loads production env files with `@next/env`, validates the public
+Supabase URL/key and the trusted site origin using the application's existing
+validators, and stops before compilation when configuration is missing or
+invalid. It makes no network requests and does not print key values.
+
+CI supplies offline fixture values. Hosted builds need the real environment
+configuration. Passing this gate proves configuration syntax only, not hosted
+Supabase connectivity or authenticated runtime behavior. CI also runs the
+12-route deployment checker against its local production server.
+
 ## Per-change procedure
 
 1. Create a dedicated branch from current `main`, commit scoped changes and open
@@ -115,3 +128,23 @@ application healthy based on its landing page alone.
 - NOT RUN: remote ruleset/check activation, PR/Preview review, merge and a new
   gated Production release. No authenticated hosted flows or email delivery
   were exercised by these checks.
+
+## Activation retry (2026-11-28)
+
+- PASS: lint, 124/124 tests, production build, typecheck and production dependency
+  audit (zero vulnerabilities), using Node 22.23.1 and Next 16.4.6.
+- PASS: local production Auth-route smoke and 12/12 deployment HTTP checks with
+  offline fixture configuration.
+- FAIL: the canonical hosted site still passes only 6/12 deployment checks.
+  All six tested protected routes return HTTP 503 with
+  `Authentication configuration unavailable.` Inspect hosted public variables
+  and runtime diagnostics through an authenticated Vercel connection; the
+  response alone does not distinguish which configuration value is invalid.
+- BLOCKED: GitHub and Vercel plugins are installed and enabled, but both MCP
+  connections report `Not logged in`. Signing into Firefox does not authorize
+  the MCP connections. Connect the plugins to the intended accounts before
+  changing repository settings or deploying. Newly installed plugin tools may
+  require reloading the Codex session.
+- NOT RUN: pushing the branch, PR creation, remote CI/Preview, main protection,
+  Vercel Deployment Checks/event/runtime configuration, merge or Production
+  release. Remote settings from the earlier audit have not been reverified.

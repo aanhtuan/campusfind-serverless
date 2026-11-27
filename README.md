@@ -14,7 +14,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Configure the exact project's `NEXT_PUBLIC_SUPABASE_URL`, modern `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and trusted `NEXT_PUBLIC_SITE_URL` in ignored `.env.local`. Never put a secret/service-role key, database password, access token or user credential in NEXT_PUBLIC variables. Rebuild/restart after public env changes. The landing page/build can run without live Supabase configuration; protected features require configured Auth, schema and workflow function.
+Configure the exact project's `NEXT_PUBLIC_SUPABASE_URL`, modern `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and trusted `NEXT_PUBLIC_SITE_URL` in ignored `.env.local`. Never put a secret/service-role key, database password, access token or user credential in NEXT_PUBLIC variables. Rebuild/restart after public env changes. The development landing page remains available without Supabase configuration. `npm run build` validates all three public variables before compiling; protected features also require working Auth, schema and workflow function. CI uses offline fixture values.
 
 For a fully isolated loopback stack with disposable test users, use the [local reproduction and deployment runbook](docs/mvp-deployment.md). This avoids mutating Cloud. Do not run fixtures against the hosted development project without separate approval.
 
