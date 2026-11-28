@@ -33,7 +33,7 @@ export default async function Page({
           ))}
         </div>
       ) : (
-        <div className="rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center shadow-2xs">
+        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center shadow-2xs">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary">
             <FileText className="size-7" />
           </div>

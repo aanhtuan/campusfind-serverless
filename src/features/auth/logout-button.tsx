@@ -40,13 +40,13 @@ export function LogoutButton() {
         size="sm"
         onClick={logout}
         disabled={pending}
-        className="rounded-xl border-white/30 bg-white/10 text-white hover:bg-white/20 gap-1.5"
+        className="gap-1.5"
       >
         <LogOut className="size-3.5" />
         <span>{pending ? "Đang đăng xuất…" : "Đăng xuất"}</span>
       </Button>
       {error && (
-        <p role="alert" className="mt-2 text-xs font-semibold text-rose-200">
+        <p role="alert" className="mt-2 text-xs font-semibold text-destructive">
           {error}
         </p>
       )}

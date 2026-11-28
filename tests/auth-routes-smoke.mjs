@@ -36,13 +36,13 @@ for (const path of ['/auth/confirm?token_hash=short&type=recovery', '/auth/callb
   assert.match(response.headers.get('cache-control'), /private.*no-store/);
   console.log('PASS: malformed local callback rejected without credentials in redirect');
 }
-for (const [path, heading] of [['/login', 'Chào mừng quay lại'], ['/register', 'Tạo tài khoản'], ['/verify-email', 'Xác minh email']]) {
+for (const [path, heading] of [['/login', 'Đăng nhập'], ['/register', 'Tạo tài khoản'], ['/verify-email', 'Xác minh email']]) {
   const response = await read(path + '?next=https://external.example');
   assert.equal(response.status, 200);
   // Dev may replace the proxy header with no-store, which also forbids caching.
   assert.match(response.headers.get('cache-control'), /(?:^|,)\s*no-store(?:,|$)/);
   const html = await response.text();
-  assert.ok(html.includes(heading));
+  assert.match(html, new RegExp(`<h1\\b[^>]*>${heading}</h1>`), `${path}: expected page heading`);
   assert.ok(!/href="https:\/\/external\.example/.test(html));
   assert.ok(html.includes('next=%2Fdashboard'));
   // Fetch observes the pre-hydration HTML. A blocked JS bundle must never

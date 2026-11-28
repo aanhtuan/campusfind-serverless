@@ -12,10 +12,10 @@ export function TypeBadge({ type, showIcon = true, className, ...props }: TypeBa
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-black tracking-wide uppercase transition-transform hover:-translate-y-0.5",
+        "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold",
         isLost
-          ? "bg-rose-100 text-rose-950 border-2 border-rose-400 shadow-[2px_2px_0px_0px_rgba(225,29,72,0.2)]"
-          : "bg-emerald-100 text-emerald-950 border-2 border-emerald-400 shadow-[2px_2px_0px_0px_rgba(5,150,105,0.2)]",
+          ? "bg-rose-100 text-rose-950 border border-rose-400 "
+          : "bg-emerald-100 text-emerald-950 border border-emerald-400 ",
         className
       )}
       {...props}
@@ -27,7 +27,7 @@ export function TypeBadge({ type, showIcon = true, className, ...props }: TypeBa
           <Sparkles aria-hidden="true" className="size-3.5 stroke-[2.8] text-emerald-700" />
         )
       )}
-      <span>{isLost ? "Mất đồ · Lost" : "Nhặt được · Found"}</span>
+      <span>{isLost ? "Báo mất" : "Nhặt được"}</span>
     </span>
   );
 }
@@ -46,9 +46,9 @@ export function StatusBadge({ status, showIcon = true, className, ...props }: St
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold transition-all",
-        isOpen && "bg-amber-100 text-amber-950 border border-amber-300 shadow-[1px_1px_0px_0px_rgba(245,158,11,0.25)]",
-        isResolved && "bg-indigo-100 text-indigo-950 border border-indigo-300 shadow-[1px_1px_0px_0px_rgba(79,70,229,0.25)]",
+        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all",
+        isOpen && "bg-amber-100 text-amber-950 border border-amber-300 ",
+        isResolved && "bg-emerald-100 text-emerald-950 border border-emerald-300 ",
         isInProgress && "bg-sky-100 text-sky-950 border border-sky-300",
         !isOpen && !isResolved && !isInProgress && "bg-slate-100 text-slate-800 border border-slate-300",
         className
@@ -59,7 +59,7 @@ export function StatusBadge({ status, showIcon = true, className, ...props }: St
         isOpen || isInProgress ? (
           <Clock aria-hidden="true" className="size-3 stroke-[2.4] text-amber-700" />
         ) : isResolved ? (
-          <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-indigo-700" />
+          <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-emerald-700" />
         ) : (
           <XCircle aria-hidden="true" className="size-3 stroke-[2.4] text-slate-500" />
         )
@@ -86,12 +86,12 @@ export function WorkflowBadge({ status, label, className, ...props }: WorkflowBa
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold transition-all",
-        isPending && "bg-amber-100 text-amber-950 border border-amber-300 shadow-[1px_1px_0px_0px_rgba(245,158,11,0.25)]",
-        isApproved && "bg-indigo-100 text-indigo-950 border border-indigo-300 shadow-[1px_1px_0px_0px_rgba(79,70,229,0.25)]",
-        isRejected && "bg-rose-100 text-rose-950 border border-rose-300 shadow-[1px_1px_0px_0px_rgba(225,29,72,0.2)]",
+        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all",
+        isPending && "bg-amber-100 text-amber-950 border border-amber-300 ",
+        isApproved && "bg-emerald-100 text-emerald-950 border border-emerald-300 ",
+        isRejected && "bg-rose-100 text-rose-950 border border-rose-300 ",
         isCancelled && "bg-slate-100 text-slate-700 border border-slate-300",
-        !isPending && !isApproved && !isRejected && !isCancelled && "bg-emerald-100 text-emerald-950 border border-emerald-300 shadow-[1px_1px_0px_0px_rgba(16,185,129,0.2)]",
+        !isPending && !isApproved && !isRejected && !isCancelled && "bg-emerald-100 text-emerald-950 border border-emerald-300 ",
         className
       )}
       {...props}
@@ -99,7 +99,7 @@ export function WorkflowBadge({ status, label, className, ...props }: WorkflowBa
       {isPending ? (
         <Clock aria-hidden="true" className="size-3 stroke-[2.4] text-amber-700" />
       ) : isApproved ? (
-        <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-indigo-700" />
+        <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-emerald-700" />
       ) : isRejected || isCancelled ? (
         <XCircle aria-hidden="true" className="size-3 stroke-[2.4] text-rose-600" />
       ) : (

@@ -9,14 +9,14 @@ export default function Loading() {
       </div>
 
       {/* Tabs Skeleton */}
-      <div className="mb-8 flex h-12 w-80 rounded-2xl border-2 border-border/80 bg-muted/30 animate-pulse" />
+      <div className="mb-8 flex h-12 w-80 rounded-2xl border border-border/80 bg-muted/30 animate-pulse" />
 
       {/* Claims Cards Skeleton */}
       <div className="grid gap-6 sm:grid-cols-2">
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="flex flex-col justify-between rounded-3xl border-2 border-border/80 bg-card p-6 shadow-2xs animate-pulse"
+            className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-6 shadow-2xs animate-pulse"
           >
             <div className="space-y-4">
               <div className="flex justify-between border-b border-border/60 pb-3">

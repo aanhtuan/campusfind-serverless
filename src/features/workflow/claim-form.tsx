@@ -33,7 +33,7 @@ export function ClaimForm({
   }
 
   return (
-    <section className="mt-6 rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+    <section className="mt-6 rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
       {/* Header */}
       <div className="border-b border-border/60 pb-4">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-xs font-bold text-primary mb-2">
@@ -55,7 +55,7 @@ export function ClaimForm({
       </div>
 
       {/* Security alert box */}
-      <div className="mt-6 flex items-start gap-3 rounded-2xl border-2 border-amber-300/80 bg-amber-50/70 p-4 text-xs text-amber-950 sm:text-sm">
+      <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-300/80 bg-amber-50/70 p-4 text-xs text-amber-950 sm:text-sm">
         <ShieldAlert className="size-5 text-amber-700 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="font-bold text-amber-900">Nguyên tắc an toàn học đường</p>
@@ -66,7 +66,7 @@ export function ClaimForm({
       </div>
 
       {preview ? (
-        <div className="mt-6 space-y-4 rounded-2xl border-2 border-border/80 bg-secondary/30 p-5 sm:p-6">
+        <div className="mt-6 space-y-4 rounded-2xl border border-border/80 bg-secondary/30 p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3">
             <h3 className="font-bold text-sm text-foreground">
               {lost
@@ -149,7 +149,7 @@ export function ClaimForm({
                   ? "Ví dụ: Mình nhặt được chiếc ví da này ở hàng ghế dãy B thư viện vào chiều thứ Ba, bên trong có thẻ sinh viên và thẻ thư viện..."
                   : "Ví dụ: Đây là chìa khóa xe máy Honda của mình, có gắn móc khóa hình phi hành gia màu xanh dương và một thẻ gửi xe ký túc xá..."
               }
-              className="w-full rounded-2xl border-2 border-border/80 bg-background p-4 text-sm text-foreground leading-relaxed outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="w-full rounded-2xl border border-border/80 bg-background p-4 text-sm text-foreground leading-relaxed outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
             />
             <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
               <span>Tối thiểu 20 ký tự, tối đa 5000 ký tự.</span>

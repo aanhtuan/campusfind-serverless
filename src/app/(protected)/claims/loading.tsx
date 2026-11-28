@@ -5,7 +5,7 @@ export default function Loading() {
       <div className="mb-6 h-9 w-48 rounded-xl bg-muted animate-pulse" />
 
       {/* Main card skeleton */}
-      <div className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-2xs sm:p-8 space-y-6 animate-pulse">
+      <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs sm:p-8 space-y-6 animate-pulse">
         <div className="flex justify-between border-b border-border/60 pb-4">
           <div className="flex gap-2">
             <div className="h-6 w-24 rounded-xl bg-muted" />

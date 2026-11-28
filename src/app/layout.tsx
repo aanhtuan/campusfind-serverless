@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 
+const campusFont = localFont({
+  src: [
+    { path: "./fonts/be-vietnam-pro-regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/be-vietnam-pro-semibold.ttf", weight: "600", style: "normal" },
+    { path: "./fonts/be-vietnam-pro-extrabold.ttf", weight: "800", style: "normal" },
+  ],
+  variable: "--font-campus",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "CampusFind | Find your way back",
-  description: "A shared home for lost and found on campus. Help belongings find their way back to the people who need them.",
+  title: "CampusFind | Tìm lại đồ, kết nối cộng đồng",
+  description: "Tìm và đăng tin đồ thất lạc trong trường. Gửi bằng chứng sở hữu riêng tư, hẹn bàn giao và xác nhận nhận đồ.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="vi" className={campusFont.variable}><body><a href="#main-content" className="skip-link">Chuyển đến nội dung chính</a>{children}</body></html>;
 }

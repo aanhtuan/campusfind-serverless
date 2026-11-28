@@ -106,7 +106,7 @@ export function ReportForm({ report }: { report?: ItemReport }) {
       method="post"
       onSubmit={submit}
       noValidate
-      className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-10"
+      className="rounded-2xl border border-border/80 bg-card p-6 sm:p-10"
     >
       {/* Privacy Notice Alert */}
       <div className="mb-8 flex items-start gap-3.5 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 sm:p-5 text-amber-950">

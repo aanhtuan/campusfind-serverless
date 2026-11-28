@@ -8,7 +8,7 @@ const ts = require('typescript');
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename,'utf8'), { compilerOptions: { module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true } }).outputText,filename);
 const { createClient } = require('@supabase/supabase-js');
 const { parseDiscoveryFilters, discoveryFiltersSchema, discoveryUrl, escapeLike, emptyFilters } = require('../src/features/discovery/validation.ts');
-const { listDiscovery, discoveryItem, visiblePhotos, summaryFields, detailFields } = require('../src/features/discovery/services.ts');
+const { listDiscovery, discoveryItem, visiblePhotos, visiblePreviewPhotos, summaryFields, detailFields } = require('../src/features/discovery/services.ts');
 const { createPhotoAccess } = require('../src/features/discovery/photo-access.ts');
 const ID='33333333-3333-4333-8333-333333333333';
 const item={id:ID,type:'FOUND',title:'Wallet',category:'Accessories',location:'Library',event_date:'2026-10-31',status:'OPEN'};
@@ -104,6 +104,28 @@ test('public detail excludes terminal owner reports as well as private columns',
 test('photo metadata requests are limited and scoped to the visible item',async()=>{
   const {client,requests}=fixture([photo]);assert.deepEqual(await visiblePhotos(client,ID),[photo]);const p=requests[0].url.searchParams;
   assert.equal(requests[0].url.pathname,'/rest/v1/item_images');assert.equal(p.get('item_id'),'eq.'+ID);assert.equal(p.get('limit'),'3');assert.equal(p.get('order'),'image_slot.asc');
+});
+test('preview photos use one bounded metadata request for the current page only',async()=>{
+  const other='55555555-5555-4555-8555-555555555555';
+  const {client,requests}=fixture([photo,{...photo,id:'second',image_slot:2},{...photo,id:'other',item_id:other}]);
+  const result=await visiblePreviewPhotos(client,[ID,ID,other]);const p=requests[0].url.searchParams;
+  assert.equal(requests.length,1);assert.equal(p.get('select'),'id,item_id,storage_path,image_slot');
+  assert.equal(p.get('item_id'),`in.(${ID},${other})`);assert.equal(p.get('limit'),'6');
+  assert.equal(p.get('order'),'item_id.asc,image_slot.asc');assert.equal(result.length,2);assert.equal(result[0].id,photo.id);
+});
+test('preview loading chooses the lowest occupied slot and ignores unrelated rows',async()=>{
+  const {client}=fixture([{...photo,id:'third',image_slot:3},{...photo,id:'first',image_slot:2},{...photo,item_id:'unrelated'}]);
+  const result=await visiblePreviewPhotos(client,[ID]);assert.deepEqual(result.map(row=>row.id),['first']);
+});
+test('empty, malformed and oversized preview pages cannot issue a photo request',async()=>{
+  const {client,requests}=fixture();assert.deepEqual(await visiblePreviewPhotos(client,[]),[]);
+  await assert.rejects(visiblePreviewPhotos(client,['bad']));
+  const ids=Array.from({length:13},(_,i)=>`${String(i).padStart(8,'0')}-3333-4333-8333-333333333333`);
+  await assert.rejects(visiblePreviewPhotos(client,ids));assert.equal(requests.length,0);
+});
+test('preview photo permission errors do not expose provider diagnostics',async()=>{
+  const {client}=fixture({message:'private storage details'},403);
+  await assert.rejects(visiblePreviewPhotos(client,[ID]),error=>error.message==='Preview photos are unavailable for this session.');
 });
 
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject};};
