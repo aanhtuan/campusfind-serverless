@@ -8,8 +8,8 @@ CI `validate` passes on the merged commit → Vercel promotes Production → HTT
 Prepared in `codex/ci-gated-production` on 2026-11-18. Repository configuration
 alone does not activate GitHub branch protection or Vercel Deployment Checks.
 Remote settings and the first complete release must be verified after activation.
-GitHub MCP was installed during preparation; it must be loaded and authenticated
-before remote GitHub changes can be made through MCP.
+GitHub and Vercel MCP are authenticated. The remote activation evidence below
+records which gates are active and which release steps remain outstanding.
 
 ## Required GitHub settings
 
@@ -140,11 +140,31 @@ application healthy based on its landing page alone.
   `Authentication configuration unavailable.` Inspect hosted public variables
   and runtime diagnostics through an authenticated Vercel connection; the
   response alone does not distinguish which configuration value is invalid.
-- BLOCKED: GitHub and Vercel plugins are installed and enabled, but both MCP
-  connections report `Not logged in`. Signing into Firefox does not authorize
-  the MCP connections. Connect the plugins to the intended accounts before
-  changing repository settings or deploying. Newly installed plugin tools may
-  require reloading the Codex session.
-- NOT RUN: pushing the branch, PR creation, remote CI/Preview, main protection,
-  Vercel Deployment Checks/event/runtime configuration, merge or Production
-  release. Remote settings from the earlier audit have not been reverified.
+- PASS: the release branch is pushed; GitHub and Vercel MCP are authenticated,
+  including explicit access to the Vercel `atunas` team.
+- CONFIRMED CAUSE: failed Preview `dpl_63EYQZ6so1WZdpzoNsBqAuVF6K3r`
+  for `b03a5e2` stopped in `prebuild` because `NEXT_PUBLIC_SITE_URL` was missing.
+  Existing Supabase URL/key variables were retained.
+- PASS: Vercel project Node is now `22.x`. The trusted site origin is configured
+  for Production and Preview; the release branch has an exact Preview-origin
+  override. Other Preview branches use the canonical Production origin until an
+  intentional branch override is configured. Independent Preview email Auth
+  also requires a matching Supabase redirect allowlist; it has not been tested.
+- PASS: rebuilt Preview `dpl_6t9RAmMxR4eHuh2bB575X6mZTjGP` for `b03a5e2`
+  is `READY`. MCP HTTP reads cover the same 12 routes: public pages return 200,
+  protected routes reach the login page, and `/auth/validation` returns 404.
+  MCP follows redirects, so these reads do not independently verify the first
+  response's 307 status or Location header. No authenticated writes were made.
+- PASS: Production Deployment Check
+  `chk_cbb5edcf-cdc4-4fa2-b49b-dfc4df44e0cb` imports GitHub `validate`, blocks
+  `deployment-alias`, and waits up to 1200 seconds. CLI readback confirms it.
+- PASS: `gitProviderOptions.createDeployments` is `enabled`, enabling GitHub
+  deployment-status events for the post-deploy workflow. Repository-dispatch
+  events remain disabled; this workflow uses `deployment_status`.
+- NOT COMPLETE: GitHub still reports `main` unprotected at `043fa648` and no PR
+  for this release branch. The MCP PR tool requires submission of its interactive
+  form before a PR exists. Required checks/review, merge, the first gated
+  Production release and post-deploy smoke remain to be verified.
+- SCOPE: two other Vercel projects are also linked to this repository and had
+  failed checks. They were not disconnected, deleted or reconfigured here;
+  the canonical target remains `campusfind-serverless-3btc`.
