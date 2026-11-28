@@ -9,7 +9,6 @@ import {
   Lock,
   Send,
   ShieldAlert,
-  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWorkflow, WorkflowButton } from "./controls";
@@ -34,13 +33,9 @@ export function OwnerVerification({
   }
 
   return (
-    <section className="mt-6 rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+    <section className="mt-6 rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
       {/* Header */}
       <div className="border-b border-border/60 pb-4">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-xs font-bold text-primary mb-2">
-          <ShieldCheck className="size-3.5" />
-          <span>Bước 2 · Xác minh quyền sở hữu</span>
-        </div>
         <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
           Xác minh chủ đồ trước khi bàn giao
         </h2>
@@ -52,7 +47,7 @@ export function OwnerVerification({
       <div className="mt-6 space-y-5">
         {claim.owner_proof_text ? (
           <div className="space-y-4">
-            <div className="rounded-2xl border-2 border-primary/20 bg-primary/5 p-5">
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5">
               <div className="flex items-center justify-between gap-2 border-b border-primary/15 pb-2.5">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                   <Lock className="size-4 text-primary" />
@@ -101,7 +96,7 @@ export function OwnerVerification({
           </div>
         ) : reporter ? (
           preview ? (
-            <div className="space-y-4 rounded-2xl border-2 border-border/80 bg-secondary/30 p-5">
+            <div className="space-y-4 rounded-2xl border border-border/80 bg-secondary/30 p-5">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <ShieldAlert className="size-4 text-amber-600" />
                 <span>Kiểm tra bằng chứng của bạn</span>
@@ -162,7 +157,7 @@ export function OwnerVerification({
                   rows={6}
                   disabled={operation.disabled}
                   placeholder="Mô tả các chi tiết nhận diện chỉ chủ sở hữu mới biết (ví dụ: vết trầy xước đặc biệt, tem dán bí mật, nội dung bên trong, hình nền khóa...)"
-                  className="w-full rounded-2xl border-2 border-border/80 bg-card p-4 text-sm text-foreground leading-relaxed outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
+                  className="w-full rounded-2xl border border-border/80 bg-card p-4 text-sm text-foreground leading-relaxed outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
                 />
                 <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
                   <span>Tối thiểu 20 ký tự, tối đa 5000 ký tự.</span>

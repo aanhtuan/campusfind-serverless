@@ -21,13 +21,10 @@ export function ReportShell({
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <CampusHeader authenticated={true} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Heading */}
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            <span>Quản lý tin báo trường học</span>
-          </div>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             {title}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -48,7 +45,7 @@ export function ReportCard({ report, labels, viewerId }: { report: ItemReport; l
   const isLost = report.type === "LOST";
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border-2 border-border/80 bg-card p-5 shadow-[3px_3px_0px_0px_rgba(17,24,39,0.06)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-[5px_5px_0px_0px_rgba(79,70,229,0.2)]">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card p-5 transition-all duration-200 hover:-translate-y-1 hover:border-primary/60">
       {/* Top badges */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <TypeBadge type={report.type} />

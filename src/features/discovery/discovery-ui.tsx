@@ -4,27 +4,26 @@ import type { ActorLabels } from "@/features/identity/actors";
 import Link from "next/link";
 import {
   ArrowRight,
-  Calendar,
   ChevronLeft,
   ChevronRight,
   Filter,
-  ImageOff,
   MapPin,
   PlusCircle,
-  RotateCcw,
+  X,
   Search,
-  ShieldAlert,
-  Tag
+  ShieldAlert
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { categories } from "@/features/reports/validation";
+import { categoryLabel } from "@/features/reports/category-labels";
 import { TypeBadge, StatusBadge } from "@/components/ui/badge";
 import { CampusHeader } from "@/components/layout/campus-header";
 import { CampusFooter } from "@/components/layout/campus-footer";
 import type { DiscoveryItem, DiscoverySummary } from "./services";
 import { discoveryUrl, type DiscoveryFilters } from "./validation";
+import { DiscoveryFeed, DiscoveryThumbnail } from "./discovery-thumbnails";
 
 export function DiscoveryShell({
   children,
@@ -36,7 +35,7 @@ export function DiscoveryShell({
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <CampusHeader authenticated={authenticated} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main id="main-content" className="page-width flex-1 py-10 sm:py-12">
         {children}
       </main>
       <CampusFooter />
@@ -45,205 +44,56 @@ export function DiscoveryShell({
 }
 
 export function SearchFilters({ filters }: { filters: DiscoveryFilters }) {
-  const hasActiveFilters = Boolean(
-    filters.q || filters.type || filters.category || filters.location
-  );
-
+  const advancedCount = Number(Boolean(filters.category)) + Number(Boolean(filters.location));
   return (
-    <form
-      key={discoveryUrl(filters, filters.page)}
-      action="/items"
-      method="get"
-      aria-label="Tìm kiếm và lọc đồ thất lạc"
-      className="mb-8 rounded-3xl border-2 border-border/80 bg-card p-5 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] transition-all sm:p-7"
-    >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
-        <div className="flex items-center gap-2">
-          <Filter className="size-4 text-primary" />
-          <h2 className="text-sm font-bold tracking-wide text-foreground uppercase">
-            Bộ lọc &amp; Tra cứu thông minh
-          </h2>
+    <form key={discoveryUrl(filters, filters.page)} action="/items" method="get" aria-label="Tìm kiếm và lọc đồ thất lạc" className="discovery-filters">
+      <input type="hidden" name="type" value={filters.type} />
+      <label htmlFor="discovery-query">Tìm theo tên hoặc đặc điểm món đồ</label>
+      <div className="discovery-search-row">
+        <div className="relative min-w-0 flex-1">
+          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input id="discovery-query" type="search" name="q" enterKeyHint="search" maxLength={120} defaultValue={filters.q} placeholder="Ví da, tai nghe, thẻ sinh viên…" className="pl-11" />
         </div>
-        {hasActiveFilters && (
-          <Link
-            href="/items"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-          >
-            <RotateCcw className="size-3" />
-            <span>Đặt lại tất cả</span>
-          </Link>
-        )}
+        <Button type="submit"><Search aria-hidden="true" />Tìm kiếm</Button>
       </div>
-
-      {/* Main search keyword input */}
-      <div>
-        <label htmlFor="discovery-query" className="mb-2 block text-sm font-semibold text-foreground">
-          Từ khóa tên món đồ
-        </label>
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id="discovery-query"
-            type="search"
-            name="q"
-            enterKeyHint="search"
-            maxLength={120}
-            defaultValue={filters.q}
-            placeholder="Ví dụ: ví da, ba lô, thẻ sinh viên, chìa khóa..."
-            className="pl-10"
-          />
+      <details className="discovery-advanced" open={advancedCount > 0}>
+        <summary><Filter aria-hidden="true" className="size-4" /><span>Lọc theo danh mục, khu vực{advancedCount > 0 ? ` (${advancedCount})` : ""}</span><ChevronRight aria-hidden="true" className="disclosure-chevron size-4" /></summary>
+        <div className="filter-fields">
+          <div><label htmlFor="discovery-category">Danh mục</label><select id="discovery-category" name="category" defaultValue={filters.category}><option value="">Tất cả danh mục</option>{filters.category && !categories.includes(filters.category) && <option value={filters.category}>{categoryLabel(filters.category)}</option>}{categories.map(category => <option key={category} value={category}>{categoryLabel(category)}</option>)}</select></div>
+          <div><label htmlFor="discovery-location">Khu vực trong trường</label><Input id="discovery-location" name="location" type="search" maxLength={200} defaultValue={filters.location} placeholder="Thư viện, giảng đường…" /></div>
+          <Button type="submit" variant="outline">Áp dụng bộ lọc</Button>
         </div>
-      </div>
-
-      {/* Secondary filter fields */}
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {/* Type select */}
-        <div>
-          <label htmlFor="discovery-type" className="mb-2 block text-sm font-semibold text-foreground">
-            Phân loại tin
-          </label>
-          <select
-            id="discovery-type"
-            name="type"
-            defaultValue={filters.type}
-            className="min-h-11 w-full rounded-xl border border-border bg-card px-3.5 text-base text-foreground shadow-2xs outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            <option value="">Tất cả (Đồ mất &amp; Đồ nhặt)</option>
-            <option value="LOST">Chỉ đồ bị mất (Cần tìm)</option>
-            <option value="FOUND">Chỉ đồ nhặt được (Chờ nhận)</option>
-          </select>
-        </div>
-
-        {/* Category input with datalist */}
-        <div>
-          <label htmlFor="discovery-category" className="mb-2 block text-sm font-semibold text-foreground">
-            Danh mục đồ
-          </label>
-          <div className="relative">
-            <Tag className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="discovery-category"
-              name="category"
-              list="discovery-categories"
-              maxLength={80}
-              defaultValue={filters.category}
-              placeholder="Tất cả danh mục"
-              className="pl-10"
-            />
-          </div>
-          <datalist id="discovery-categories">
-            {categories.map((category) => (
-              <option key={category} value={category} />
-            ))}
-          </datalist>
-        </div>
-
-        {/* Location input */}
-        <div>
-          <label htmlFor="discovery-location" className="mb-2 block text-sm font-semibold text-foreground">
-            Khu vực trong trường
-          </label>
-          <div className="relative">
-            <MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="discovery-location"
-              name="location"
-              type="search"
-              maxLength={200}
-              defaultValue={filters.location}
-              placeholder="Ví dụ: Thư viện, Giảng đường B..."
-              className="pl-10"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Action buttons */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <Button type="submit" size="default" className="w-full sm:w-auto gap-2">
-            <Search className="size-4" />
-            <span>Tìm kiếm</span>
-          </Button>
-          {hasActiveFilters && (
-            <Button asChild variant="outline" size="default" className="w-full sm:w-auto">
-              <Link href="/items">Xóa bộ lọc</Link>
-            </Button>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Tìm kiếm không phân biệt chữ hoa, chữ thường.
-        </p>
-      </div>
+      </details>
     </form>
   );
 }
 
 export function DiscoveryCard({ item, labels, viewerId }: { item: DiscoverySummary; labels?: ActorLabels; viewerId?: string }) {
   const isLost = item.type === "LOST";
-
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border-2 border-border/80 bg-card shadow-[3px_3px_0px_0px_rgba(17,24,39,0.06)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-[5px_5px_0px_0px_rgba(79,70,229,0.2)]">
-      {/* Visual Header / Photo teaser */}
-      <div className="relative flex h-36 items-center justify-center border-b border-border/60 bg-muted/50 p-4 text-center transition-colors group-hover:bg-muted/70">
-        <div className="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-2xs">
-            <ImageOff className="size-4 text-muted-foreground/80" />
-          </div>
-          <span className="font-medium">Ảnh xem ở chi tiết</span>
+    <article className="discovery-item">
+      <div className="discovery-card-header">
+        <div className="discovery-card-context">
+          <span>{categoryLabel(item.category)}</span>
+          <span>{isLost ? "Mất ngày " : "Nhặt ngày "}<time dateTime={item.event_date}>{item.event_date.split("-").reverse().join("/")}</time></span>
         </div>
-
-        {/* Top Badges */}
-        <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
-          <TypeBadge type={item.type} />
-          <StatusBadge status={item.status} />
+        <TypeBadge type={item.type} showIcon={false} className="discovery-type" data-type={item.type} />
+      </div>
+      <div className="discovery-item-content">
+        <h3><Link href={`/items/${item.id}`}>{item.title}</Link></h3>
+        <div className="discovery-card-detail">
+          <div className="discovery-card-facts">
+            <dl className="discovery-item-meta">
+              <div><MapPin aria-hidden="true" /><dt className="sr-only">Vị trí</dt><dd>{item.location}</dd></div>
+            </dl>
+            <StatusBadge status={item.status} className="discovery-status" data-status={item.status} />
+          </div>
+          <DiscoveryThumbnail itemId={item.id} title={item.title} category={item.category} />
         </div>
       </div>
-
-      {/* Content */}
-      <div className="flex flex-1 flex-col p-5">
-        <h2 className="text-base font-bold text-foreground transition-colors group-hover:text-primary [overflow-wrap:anywhere]">
-          <Link
-            href={`/items/${item.id}`}
-            className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:ring-ring"
-          >
-            {item.title}
-          </Link>
-        </h2>
-
-        <ReportActors item={item} labels={labels} viewerId={viewerId} />
-
-        {/* Item Metadata */}
-        <dl className="mt-4 flex-1 space-y-2.5 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <Tag className="size-3.5 text-primary shrink-0" />
-            <dt className="sr-only">Danh mục</dt>
-            <dd className="font-medium text-foreground/85 truncate">{item.category}</dd>
-          </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="size-3.5 text-orange-700 shrink-0" />
-            <dt className="sr-only">Vị trí</dt>
-            <dd className="font-medium text-foreground/85 truncate">{item.location}</dd>
-          </div>
-          <div className="flex items-center gap-2">
-            <Calendar className="size-3.5 text-primary shrink-0" />
-            <dt className="sr-only">{isLost ? "Ngày mất" : "Ngày nhặt"}</dt>
-            <dd className="font-medium text-foreground/85">
-              <span>{isLost ? "Mất ngày: " : "Nhặt ngày: "}</span>
-              <time dateTime={item.event_date}>{item.event_date}</time>
-            </dd>
-          </div>
-        </dl>
-
-        {/* Button */}
-        <div className="mt-5 border-t border-border/50 pt-3.5">
-          <Button asChild variant="outline" size="sm" className="w-full justify-center group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary">
-            <Link href={`/items/${item.id}`} className="gap-1.5">
-              <span>Xem chi tiết</span>
-              <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </Button>
-        </div>
+      <div className="discovery-item-footer">
+        <ReportActors item={item} labels={labels} viewerId={viewerId} compact />
+        <Link href={`/items/${item.id}`} aria-label={`Xem chi tiết: ${item.title}`} className="discovery-item-link">Chi tiết<ArrowRight aria-hidden="true" className="size-4" /></Link>
       </div>
     </article>
   );
@@ -268,14 +118,25 @@ export function DiscoveryResults({
 
   return (
     <section aria-labelledby="results-heading">
+      <nav aria-label="Lọc theo loại tin" className="discovery-type-tabs">
+        {([{ value: "", label: "Tất cả tin" }, { value: "LOST", label: "Đồ bị mất" }, { value: "FOUND", label: "Đồ nhặt được" }] as const).map(tab => (
+          <Link key={tab.value} href={discoveryUrl({ ...filters, type: tab.value })} aria-current={filters.type === tab.value ? "page" : undefined}>{tab.label}</Link>
+        ))}
+      </nav>
+      {filtered && <div className="discovery-active-filters" aria-label="Bộ lọc đang áp dụng">
+        {filters.q && <Link href={discoveryUrl({ ...filters, q: "" })} aria-label={`Bỏ từ khóa: ${filters.q}`}>Từ khóa: {filters.q}<X aria-hidden="true" /></Link>}
+        {filters.category && <Link href={discoveryUrl({ ...filters, category: "" })} aria-label={`Bỏ danh mục: ${categoryLabel(filters.category)}`}>{categoryLabel(filters.category)}<X aria-hidden="true" /></Link>}
+        {filters.location && <Link href={discoveryUrl({ ...filters, location: "" })} aria-label={`Bỏ khu vực: ${filters.location}`}>{filters.location}<X aria-hidden="true" /></Link>}
+        <Link href="/items" className="clear-filters">Xóa bộ lọc</Link>
+      </div>}
       {/* Results header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
-        <h2 id="results-heading" className="text-xl font-bold tracking-tight text-foreground">
-          {filtered ? "Kết quả tìm kiếm" : "Báo cáo mới nhất trên campus"}
+      <div className="my-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="results-heading" className="text-lg font-semibold tracking-tight text-foreground">
+          {filtered ? "Kết quả tìm kiếm" : "Tin báo mới nhất"}
         </h2>
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span className="rounded-full bg-secondary px-2.5 py-0.5 text-primary font-semibold">
-            {items.length} báo cáo
+            {items.length} tin trên trang
           </span>
           <span>·</span>
           <span>Trang {filters.page}</span>
@@ -284,13 +145,13 @@ export function DiscoveryResults({
 
       {/* Grid or Empty state */}
       {items.length ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <DiscoveryFeed key={items.map(item => item.id).join(",")} itemIds={items.map(item => item.id)}>
           {items.map((item) => (
             <DiscoveryCard key={item.id} item={item} labels={labels?.get(`item:${item.id}`)} viewerId={viewerId} />
           ))}
-        </div>
+        </DiscoveryFeed>
       ) : (
-        <div className="rounded-3xl border-2 border-dashed border-border/80 bg-card px-6 py-16 text-center shadow-[3px_3px_0px_0px_rgba(17,24,39,0.04)]">
+        <div className="rounded-2xl border border-dashed border-border/80 bg-card px-6 py-16 text-center">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary">
             <Search className="size-7" />
           </div>
@@ -368,7 +229,7 @@ export function DiscoveryDetails({ item }: { item: DiscoveryItem }) {
   const isLost = item.type === "LOST";
 
   return (
-    <article className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+    <article className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
       {/* Badges */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
         <div className="flex items-center gap-2">
@@ -389,7 +250,7 @@ export function DiscoveryDetails({ item }: { item: DiscoveryItem }) {
       <dl className="mt-6 grid gap-4 rounded-2xl bg-secondary/40 p-4 sm:grid-cols-2 lg:grid-cols-4 sm:p-6">
         <div>
           <dt className="text-xs font-semibold text-muted-foreground uppercase">Danh mục</dt>
-          <dd className="mt-1 font-bold text-foreground break-words">{item.category}</dd>
+          <dd className="mt-1 font-bold text-foreground break-words">{categoryLabel(item.category)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted-foreground uppercase">Khu vực trên campus</dt>

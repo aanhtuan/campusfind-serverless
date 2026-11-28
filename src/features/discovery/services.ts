@@ -38,3 +38,20 @@ export async function visiblePhotos(client: SupabaseClient, id: string): Promise
   if (error) throw new Error("Photos are unavailable for this session.");
   return (data ?? []) as ItemPhoto[];
 }
+
+// Called in the browser only after verifying the member session. The public
+// report query stays text-only; database and Storage RLS still gate each photo.
+export async function visiblePreviewPhotos(client: SupabaseClient, itemIds: string[]): Promise<ItemPhoto[]> {
+  const ids = [...new Set(itemIds.map(id => reportId.parse(id)))];
+  if (ids.length > DISCOVERY_PAGE_SIZE) throw new Error("Too many preview items.");
+  if (!ids.length) return [];
+  const { data, error } = await client.from("item_images").select(photoFields)
+    .in("item_id", ids).order("item_id").order("image_slot").limit(ids.length * 3);
+  if (error) throw new Error("Preview photos are unavailable for this session.");
+  const first = new Map<string, ItemPhoto>();
+  for (const photo of (data ?? []) as ItemPhoto[]) {
+    const previous = first.get(photo.item_id);
+    if (ids.includes(photo.item_id) && (!previous || photo.image_slot < previous.image_slot)) first.set(photo.item_id, photo);
+  }
+  return [...first.values()];
+}

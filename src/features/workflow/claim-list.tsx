@@ -51,12 +51,12 @@ export async function ClaimList({
     >
       {/* Switcher Tabs: Incoming vs Outgoing */}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-border/80 pb-4">
-        <div className="inline-flex rounded-2xl border-2 border-border/80 bg-card p-1.5 shadow-[2px_2px_0px_0px_rgba(17,24,39,0.06)]">
+        <div className="inline-flex rounded-2xl border border-border/80 bg-card p-1.5">
           <Link
             href="/incoming-claims"
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
               incoming
-                ? "bg-primary text-primary-foreground shadow-[2px_2px_0px_0px_rgba(79,70,229,0.3)]"
+                ? "bg-primary text-primary-foreground "
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -67,7 +67,7 @@ export async function ClaimList({
             href="/my-claims"
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
               !incoming
-                ? "bg-primary text-primary-foreground shadow-[2px_2px_0px_0px_rgba(79,70,229,0.3)]"
+                ? "bg-primary text-primary-foreground "
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -97,7 +97,7 @@ export async function ClaimList({
             return (
               <article
                 key={claim.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[6px_6px_0px_0px_rgba(79,70,229,0.18)]"
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary/50"
               >
                 <div>
                   {/* Badges Header */}
@@ -176,7 +176,7 @@ export async function ClaimList({
           })}
         </div>
       ) : (
-        <div className="rounded-3xl border-2 border-dashed border-border/80 bg-card px-6 py-16 text-center shadow-[3px_3px_0px_0px_rgba(17,24,39,0.04)]">
+        <div className="rounded-2xl border border-dashed border-border/80 bg-card px-6 py-16 text-center">
           <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-secondary text-primary shadow-2xs">
             {incoming ? (
               <Inbox className="size-8" />

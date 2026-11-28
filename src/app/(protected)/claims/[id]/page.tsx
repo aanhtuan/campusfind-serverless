@@ -70,7 +70,7 @@ export default async function Page({
       </div>
 
       {/* Main Claim Detail Card */}
-      <article className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+      <article className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
         {/* Top Badges */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -116,7 +116,7 @@ export default async function Page({
         </div>
 
         {/* Private Proof Box */}
-        <div className="mt-6 rounded-2xl border-2 border-primary/20 bg-primary/5 p-5 sm:p-6">
+        <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary/15 pb-3">
             <h2 className="text-base font-bold text-foreground flex items-center gap-2">
               <Lock className="size-4 text-primary" />
@@ -139,7 +139,7 @@ export default async function Page({
 
         {/* Action Buttons for Pending State */}
         {claim.status === "PENDING" && (
-          <div className="mt-6 rounded-2xl border-2 border-amber-300/80 bg-amber-50/70 p-5 text-amber-950 shadow-2xs">
+          <div className="mt-6 rounded-2xl border border-amber-300/80 bg-amber-50/70 p-5 text-amber-950 shadow-2xs">
             <h3 className="text-sm font-bold text-amber-900 flex items-center gap-1.5">
               <Info className="size-4 text-amber-700" />
               <span>Hành động xét duyệt</span>
@@ -191,7 +191,7 @@ export default async function Page({
         {lost &&
           claim.owner_proof_text &&
           (claim.status !== "APPROVED" || verified) && (
-            <section className="mt-6 rounded-2xl border-2 border-border/80 bg-muted/40 p-5 sm:p-6">
+            <section className="mt-6 rounded-2xl border border-border/80 bg-muted/40 p-5 sm:p-6">
               <h2 className="text-base font-bold text-foreground flex items-center gap-2 border-b border-border/60 pb-3">
                 <ShieldCheck className="size-4 text-emerald-600" />
                 <span>Bằng chứng riêng của người báo mất</span>
@@ -203,7 +203,7 @@ export default async function Page({
           )}
 
         {/* Related Item Information (Collapsible Card) */}
-        <details className="mt-6 rounded-2xl border-2 border-border/80 bg-muted/30 p-4 transition-all">
+        <details className="mt-6 rounded-2xl border border-border/80 bg-muted/30 p-4 transition-all">
           <summary className="cursor-pointer font-bold text-sm text-foreground flex items-center gap-2 select-none">
             <FileText className="size-4 text-primary" />
             <span>Thông tin món đồ liên quan</span>
@@ -261,7 +261,7 @@ export default async function Page({
 
       {/* Verified Banner */}
       {lost && verified && (
-        <div className="mt-6 flex items-center gap-2.5 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-xs font-semibold text-emerald-950 shadow-2xs">
+        <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs font-semibold text-emerald-950 shadow-2xs">
           <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
           <span>
             Người giữ đồ đã đối chiếu bằng chứng sở hữu. Chỉ hoàn tất khi hai bên xác nhận bàn giao.

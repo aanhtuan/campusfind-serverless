@@ -2,14 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
-  Handshake,
   Loader2,
   MapPin,
   RefreshCw,
-  Share2,
   User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +19,7 @@ import { participants } from "./participants";
 import type { ClaimWithItem, Contact, Handover, WorkflowIssue } from "./types";
 
 const selectClass =
-  "min-h-11 w-full rounded-xl border-2 border-border/80 bg-card px-3.5 text-sm font-semibold text-foreground shadow-2xs outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40";
+  "min-h-11 w-full rounded-xl border border-border/80 bg-card px-3.5 text-sm font-semibold text-foreground shadow-2xs outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40";
 
 function formatLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -126,12 +123,8 @@ export function Coordination({
   return (
     <section className="mt-8 space-y-8">
       {/* 1. Handover Coordination Card */}
-      <div className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+      <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
         <div className="border-b border-border/60 pb-4">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-xs font-bold text-primary mb-2">
-            <Handshake className="size-3.5" />
-            <span>Bước 3 · Thống nhất bàn giao</span>
-          </div>
           <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
             Thống nhất bàn giao
           </h2>
@@ -141,7 +134,7 @@ export function Coordination({
         </div>
 
         {handover ? (
-          <div className="mt-6 rounded-2xl border-2 border-border/70 bg-secondary/30 p-5 space-y-3.5">
+          <div className="mt-6 rounded-2xl border border-border/70 bg-secondary/30 p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <MapPin className="size-4 text-primary shrink-0" />
@@ -247,7 +240,7 @@ export function Coordination({
             )}
           </div>
         ) : (
-          <div className="mt-6 rounded-2xl border-2 border-dashed border-border/80 p-6 text-center text-xs sm:text-sm text-muted-foreground">
+          <div className="mt-6 rounded-2xl border border-dashed border-border/80 p-6 text-center text-xs sm:text-sm text-muted-foreground">
             Chưa có đề xuất bàn giao nào. Hãy tạo đề xuất địa điểm và thời gian gặp mặt bên dưới.
           </div>
         )}
@@ -257,7 +250,7 @@ export function Coordination({
           <form
             method="post"
             onSubmit={propose}
-            className="mt-6 space-y-4 rounded-2xl border-2 border-border/80 bg-secondary/20 p-5"
+            className="mt-6 space-y-4 rounded-2xl border border-border/80 bg-secondary/20 p-5"
           >
             <h3 className="text-sm font-bold text-foreground">
               {handover ? "Đề xuất lịch hẹn mới" : "Tạo đề xuất lịch hẹn bàn giao"}
@@ -357,12 +350,8 @@ export function Coordination({
       </div>
 
       {/* 2. Contact Sharing Card */}
-      <div className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+      <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
         <div className="border-b border-border/60 pb-4">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary mb-2">
-            <Share2 className="size-3.5" />
-            <span>Bảo mật liên hệ</span>
-          </div>
           <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
             Chia sẻ liên hệ (tùy chọn)
           </h2>
@@ -376,7 +365,7 @@ export function Coordination({
             {contacts.map((value) => (
               <li
                 key={value.user_id}
-                className="rounded-2xl border-2 border-border/70 bg-secondary/30 p-4 text-xs sm:text-sm [overflow-wrap:anywhere]"
+                className="rounded-2xl border border-border/70 bg-secondary/30 p-4 text-xs sm:text-sm [overflow-wrap:anywhere]"
               >
                 <div className="flex items-center gap-2 font-bold text-foreground">
                   <User className="size-4 text-primary" />
@@ -406,7 +395,7 @@ export function Coordination({
 
         <form
           method="post"
-          className="mt-6 space-y-4 rounded-2xl border-2 border-border/80 bg-secondary/20 p-5"
+          className="mt-6 space-y-4 rounded-2xl border border-border/80 bg-secondary/20 p-5"
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void contactOp.run(
@@ -500,12 +489,8 @@ export function Coordination({
       </div>
 
       {/* 3. Handover Issues Card */}
-      <div className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+      <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
         <div className="border-b border-border/60 pb-4">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-xs font-bold text-rose-800 mb-2">
-            <AlertTriangle className="size-3.5 text-rose-600" />
-            <span>Hỗ trợ sự cố</span>
-          </div>
           <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
             Sự cố bàn giao
           </h2>
@@ -517,7 +502,7 @@ export function Coordination({
         {issues.map((issue) => (
           <div
             key={issue.id}
-            className="mt-5 rounded-2xl border-2 border-rose-200 bg-rose-50/60 p-5 text-xs sm:text-sm text-rose-950 space-y-2"
+            className="mt-5 rounded-2xl border border-rose-200 bg-rose-50/60 p-5 text-xs sm:text-sm text-rose-950 space-y-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-rose-900">
@@ -556,7 +541,7 @@ export function Coordination({
         {active && !openIssue && (
           <form
             method="post"
-            className="mt-6 space-y-4 rounded-2xl border-2 border-border/80 bg-secondary/20 p-5"
+            className="mt-6 space-y-4 rounded-2xl border border-border/80 bg-secondary/20 p-5"
             onSubmit={(event) => {
               event.preventDefault();
               void issueOp.run({

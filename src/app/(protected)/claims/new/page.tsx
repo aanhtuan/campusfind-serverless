@@ -60,7 +60,7 @@ export default async function Page({
       </div>
 
       {existing ? (
-        <div className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+        <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
           <div className="flex items-start gap-3 rounded-2xl bg-secondary/50 p-5">
             <CheckCircle2 className="size-5 text-primary shrink-0 mt-0.5" />
             <div className="space-y-2">
@@ -84,7 +84,7 @@ export default async function Page({
       ) : eligible ? (
         <ClaimForm itemId={item.id} lost={item.type === "LOST"} />
       ) : (
-        <div className="rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+        <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
           <div className="flex items-start gap-3 rounded-2xl bg-muted/40 p-5">
             <Info className="size-5 text-muted-foreground shrink-0 mt-0.5" />
             <div className="space-y-2">

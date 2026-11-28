@@ -60,7 +60,7 @@ export function DiscoveryPhotos({ itemId }: { itemId: string }) {
   }, [itemId, attempt]);
   useEffect(() => { if (frame.current) frame.current.hidden = view.phase !== "ready"; }, [view]);
   return (
-    <section aria-labelledby="item-photos-heading" className="mt-8 rounded-3xl border-2 border-border/80 bg-card p-6 shadow-[4px_4px_0px_0px_rgba(17,24,39,0.06)] sm:p-8">
+    <section aria-labelledby="item-photos-heading" className="mt-8 rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
       <div className="border-b border-border/60 pb-3">
         <h2 id="item-photos-heading" className="text-xl font-bold text-foreground">
           Hình ảnh món đồ
