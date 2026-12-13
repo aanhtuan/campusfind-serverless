@@ -43,6 +43,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </Link>
       </div>
 
+      {report.moderation_hidden_at && <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        Quản trị viên đã ẩn tin này khỏi bảng tin. Bạn vẫn xem và chỉnh sửa được tin tại đây. Các cuộc bàn giao đã mở vẫn tiếp tục.
+      </p>}
       <article className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
         {/* Badges */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">

@@ -9,6 +9,7 @@ import { DiscoveryShell, DiscoveryDetails } from "@/features/discovery/discovery
 import { DiscoveryPhotos } from "@/features/discovery/photo-gallery";
 import { discoveryContext } from "@/features/discovery/queries";
 import { discoveryItem } from "@/features/discovery/services";
+import { ReportViolationForm } from "@/features/moderation/forms";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <ReportActors item={item} labels={labels} viewerId={userId ?? undefined} />
       <ClaimEntry client={client} item={item} userId={userId} />
       <DiscoveryPhotos itemId={item.id} />
+      {userId && labels?.reporter_id !== userId && <ReportViolationForm item={item.id} />}
     </DiscoveryShell>
   );
 }

@@ -18,7 +18,19 @@ Approved participants propose/accept revisioned arrangements at a public campus 
 
 For an OPEN LOST report another member sends a private finder response. The reporter selects one response and submits immutable ownership evidence; only the selected finder can verify it. Selection does not establish ownership or start handover. Mismatch or withdrawal ends the selection while leaving the report OPEN. Verified matches use the shared arrangement and two-confirmation workflow, with the reporter receiving and the finder delivering. Pending responses are rejected atomically at independent recovery or final verification. See [the full flow and tests](lost-finder-workflow.md).
 
-A structured operational issue pauses coordination/completion. Each participant must independently agree to resume; approved claims and existing confirmations remain recorded. A minimal ADMIN page exposes aggregate status counts and structured issue acknowledgement, without contact, evidence or unilateral forced resolution. Unresolved disputes require campus human assistance; full adjudication/reassignment is deferred.
+A structured operational issue pauses coordination/completion. Each participant must independently agree to resume; approved claims and existing confirmations remain recorded. The ADMIN handover tab acknowledges these issues without access to contact details or evidence. Unresolved disputes require campus human assistance.
+
+## Content moderation
+
+Signed-in members can report a visible post from another member, with a reason and optional note. Only one report per member and post can be pending at once. Admins open the review queue, inspect the post and registered images, and dismiss individual reports or hide the post. They can also review visible posts proactively and restore hidden posts. Hiding records a reason, resolves pending violation reports for that post, and removes it from discovery and new claims. Existing participants keep their history and ongoing handovers. Restoring a post does not reopen an already completed handover or a dismissed violation report.
+
+Deploy the additive item-moderation migration before deploying the frontend that queries the new columns and tables. The migration does not hide existing posts or change account roles.
+
+## Account moderation
+
+From a reviewable post, Admin can warn its member author or restrict new activity for 1, 7, or 30 days. Each warning, restriction and early lift records its reason, moderator and source post. The member sees the latest warning and current restriction in their own dashboard. A restriction blocks new posts, ownership claims, finder responses and violation reports at the database boundary. It expires automatically and does not revoke login, alter roles, hide prior posts or interrupt existing handovers. Admin accounts cannot be targeted.
+
+Apply the account-moderation migration after the item-moderation migration and before releasing this frontend.
 
 ## Acceptance and release
 

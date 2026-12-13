@@ -52,6 +52,7 @@ test('LIKE metacharacters are escaped as literal percent/underscore/backslash',(
 test('public listing requests only allowlisted fields and active statuses',async()=>{
   const {client,requests}=fixture([item]);const result=await listDiscovery(client,emptyFilters);const url=requests[0].url;
   assert.equal(url.pathname,'/rest/v1/items');assert.equal(url.searchParams.get('select'),summaryFields);assert.equal(url.searchParams.get('status'),'in.(OPEN,IN_PROGRESS)');assert.deepEqual(result.items,[item]);assert.equal(result.total,1);
+  assert.equal(url.searchParams.get('moderation_hidden_at'),'is.null');
   assert.equal(requests[0].method,'GET');assert.doesNotMatch(summaryFields,/reporter_id|email|profiles|claims|storage_path|\*/);
 });
 test('keyword search uses a scalar case-insensitive title filter',async()=>{
@@ -99,8 +100,9 @@ test('detail uses its allowlist and current session visibility without joining p
   const detail={...item,description:'Plain item description',created_at:'2026-10-31T00:00:00Z'};const {client,requests}=fixture([detail]);assert.deepEqual(await discoveryItem(client,ID),detail);const p=requests[0].url.searchParams;
   assert.equal(p.get('select'),detailFields);assert.equal(p.get('id'),'eq.'+ID);assert.doesNotMatch(detailFields,/reporter_id|email|profiles|claims|storage_path|\*/);
 });
-test('public detail excludes terminal owner reports as well as private columns',async()=>{
+test('public detail excludes terminal and moderation-hidden reports even for authorized participants',async()=>{
   const {client,requests}=fixture([]);await discoveryItem(client,ID);assert.equal(requests[0].url.searchParams.get('status'),'in.(OPEN,IN_PROGRESS)');
+  assert.equal(requests[0].url.searchParams.get('moderation_hidden_at'),'is.null');
 });
 test('photo metadata requests are limited and scoped to the visible item',async()=>{
   const {client,requests}=fixture([photo]);assert.deepEqual(await visiblePhotos(client,ID),[photo]);const p=requests[0].url.searchParams;

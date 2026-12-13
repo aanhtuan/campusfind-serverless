@@ -12,7 +12,7 @@ export type DiscoveryItem = DiscoverySummary & Pick<ItemReport, "description" | 
 
 export async function listDiscovery(client: SupabaseClient, input: DiscoveryFilters) {
   const filters = discoveryFiltersSchema.parse(input);
-  let query = client.from("items").select(summaryFields, { count: "exact" }).in("status", ["OPEN", "IN_PROGRESS"]);
+  let query = client.from("items").select(summaryFields, { count: "exact" }).in("status", ["OPEN", "IN_PROGRESS"]).is("moderation_hidden_at", null);
   // Direct scalar filters are URL-encoded by the SDK. Never interpolate input
   // into a raw PostgREST .or() expression. Wildcards are literal user text.
   if (filters.q) query = query.ilike("title", `%${escapeLike(filters.q)}%`);
@@ -30,7 +30,7 @@ export async function discoveryItem(client: SupabaseClient, id: string): Promise
   if (!reportId.safeParse(id).success) return null;
   // Discovery stays public-text-only even for owners. Terminal owner reports
   // belong to protected /my-reports, not this public page after session loss.
-  const { data, error } = await client.from("items").select(detailFields).eq("id", id).in("status", ["OPEN", "IN_PROGRESS"]).maybeSingle();
+  const { data, error } = await client.from("items").select(detailFields).eq("id", id).in("status", ["OPEN", "IN_PROGRESS"]).is("moderation_hidden_at", null).maybeSingle();
   if (error) throw new Error("This item could not be loaded. Please try again.");
   return data as DiscoveryItem | null;
 }
