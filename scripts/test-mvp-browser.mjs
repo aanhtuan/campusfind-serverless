@@ -19,12 +19,16 @@ const output = process.env.LOCAL_BROWSER_EVIDENCE_DIR || '/tmp/campusfind-mvp-br
 mkdirSync(output, { recursive: true });
 const users = [], ids = [], errors = [];
 let debugPage;
+let D;
 const browser = await chromium.launch({ headless: true, ...(process.env.LOCAL_CHROMIUM_PATH ? { executablePath: process.env.LOCAL_CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
 let checks = 0;
 const pass = name => { checks++; console.log(`PASS: ${name}`); };
+const isChatOnly = process.argv.includes('--chat-only');
+const futureCampusTime = days => new Date(Date.now() + days * 86400000 + 7 * 3600000).toISOString().slice(0, 16);
 async function identity(letter, mobile = false) {
   const email = `browser-${tag}-${letter}@example.invalid`, password = randomBytes(24).toString('base64url') + 'Aa9!';
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true }); assert.ifError(error); users.push(data.user.id);
+  const names = { a: 'Lan Nguyễn', b: 'Minh Trần' };
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: names[letter] ?? 'Thành viên thử' } }); assert.ifError(error); users.push(data.user.id);
   const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 } });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
@@ -32,13 +36,16 @@ async function identity(letter, mobile = false) {
   await page.goto(`${app}/login`);
   await page.locator('#email').fill(email); await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await page.waitForURL('**/dashboard'); await page.getByRole('heading', { name: /^Xin chào,/ }).waitFor();
-  return { context, page, id: data.user.id };
+  await page.waitForURL('**/dashboard'); await page.getByRole('heading', { name: 'Tổng quan', level: 1 }).waitFor();
+  const client = createClient(api, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  assert.ifError((await client.auth.signInWithPassword({ email, password })).error);
+  return { context, page, id: data.user.id, client };
 }
 async function recordStatus(id) { const { data, error } = await admin.from('items').select('status').eq('id', id).single(); assert.ifError(error); return data.status; }
 async function waitForStatus(id, expected) { for (let i = 0; i < 40; i++) { if (await recordStatus(id) === expected) return; await new Promise(resolve => setTimeout(resolve, 200)); } throw new Error(`Item did not reach ${expected}`); }
 try {
   const A = await identity('a'), B = await identity('b', true), C = await identity('c');
+  const bell = ({ page }, count = 0) => page.getByRole('link', { name: count ? `Thông báo, ${count} mục chưa xem` : 'Thông báo', exact: true });
   debugPage = A.page;
   pass('Three actual browser logins against local Supabase Auth');
   await A.page.goto(`${app}/items/new`);
@@ -48,11 +55,13 @@ try {
   await A.page.getByRole('button', { name: 'Đăng tin báo ngay', exact: true }).click();
   await A.page.getByRole('link', { name: 'Thêm ảnh & Quản lý báo cáo' }).click();
   await A.page.waitForURL('**/my-reports/*'); const item = A.page.url().split('/').at(-1); ids.push(item);
-  const png = Buffer.from(await A.page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 24; canvas.height = 24; const context = canvas.getContext('2d'); context.fillStyle = '#285c42'; context.fillRect(0, 0, 24, 24); return canvas.toDataURL('image/png').split(',')[1]; }), 'base64');
-  await A.page.locator('#report-photos').setInputFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: png });
-  await A.page.getByRole('button', { name: 'Tải lên 1 ảnh', exact: true }).click();
-  await A.page.getByText('1 of 1 photos saved.', { exact: false }).waitFor();
-  pass('Reporter creates report and registers a real private photo through UI');
+  if (!isChatOnly) {
+    const png = Buffer.from(await A.page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 24; canvas.height = 24; const context = canvas.getContext('2d'); context.fillStyle = '#285c42'; context.fillRect(0, 0, 24, 24); return canvas.toDataURL('image/png').split(',')[1]; }), 'base64');
+    await A.page.locator('#report-photos').setInputFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: png });
+    await A.page.getByRole('button', { name: 'Tải lên 1 ảnh', exact: true }).click();
+    await A.page.getByText('1 of 1 photos saved.', { exact: false }).waitFor();
+    pass('Reporter creates report and registers a real private photo through UI');
+  }
   debugPage = B.page;
   await B.page.goto(`${app}/items?q=${encodeURIComponent(title)}&type=FOUND&category=Accessories&location=Library`);
   await B.page.getByRole('heading', { name: title }).getByRole('link').click();
@@ -63,9 +72,12 @@ try {
   await B.page.getByRole('button', { name: 'Gửi yêu cầu xác minh', exact: true }).click();
   await B.page.waitForURL(/\/claims\/[0-9a-f-]+$/); const claim = B.page.url().split('/').at(-1);
   await B.page.getByRole('heading', { name: 'Bằng chứng sở hữu riêng tư', exact: true }).waitFor();
+  assert.equal(await B.page.getByRole('heading', { name: 'Trao đổi bàn giao', exact: true }).count(), 0);
+  const sendMessage = (actor, body, request = randomUUID()) => actor.client.rpc('campusfind_send_claim_message', { p_claim: claim, p_request: request, p_body: body });
+  assert.equal((await sendMessage(B, 'Tin nhắn trước khi được duyệt.')).error?.code, '42501');
   assert.equal(await B.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await B.page.screenshot({ path: join(output, 'mobile-private-claim.png'), fullPage: true });
-  await B.page.reload(); await B.page.getByText(evidence, { exact: true }).waitFor();
+  await B.page.reload(); await B.page.getByText(evidence, { exact: true }).filter({ visible: true }).waitFor();
   pass('Mobile discovery filters → detail → evidence preview → private claim; refresh preserves state without horizontal overflow');
   await C.page.goto(`${app}/claims/${claim}`);
   await C.page.getByRole('heading', { name: 'Không tìm thấy dữ liệu' }).waitFor();
@@ -73,28 +85,192 @@ try {
   await C.page.goto(`${app}/my-reports/${item}/edit`);
   assert.equal((await C.page.locator('body').innerText()).includes(evidence), false);
   pass('Unrelated browser cannot view private claim or edit reporter record');
-  await A.page.goto(`${app}/incoming-claims`); await A.page.getByRole('heading', { name: title }).getByRole('link').click();
+  debugPage = A.page;
+  await bell(A, 1).waitFor();
+  await bell(B).waitFor();
+  await A.page.goto(`${app}/incoming-claims`);
+  await A.page.getByText('Yêu cầu hoặc phản hồi mới', { exact: true }).waitFor();
+  await bell(A, 1).click();
+  const incomingNotice = A.page.getByRole('link', { name: /^Có yêu cầu nhận đồ Chưa xem/ });
+  await incomingNotice.getByText(title, { exact: true }).waitFor();
+  const outsiderNotice = await C.client.from('claim_activity').select('kind').eq('claim_id', claim);
+  assert.ifError(outsiderNotice.error);
+  assert.deepEqual(outsiderNotice.data, []);
+  await incomingNotice.click();
+  await bell(A).waitFor();
+  pass('New request surfaces in the reporter bell, claim list and inbox; opening it clears only their unread flag');
   await A.page.getByText(evidence, { exact: true }).waitFor();
-  await A.page.getByRole('button', { name: 'Chấp thuận yêu cầu nhận đồ', exact: true }).click();
-  await A.page.getByRole('heading', { name: 'Thống nhất bàn giao', exact: true }).waitFor();
+  await A.page.getByRole('button', { name: 'Bằng chứng khớp với món đồ', exact: true }).click();
+  await A.page.getByRole('heading', { name: 'Xác nhận đúng món đồ', exact: true }).waitFor();
+  await B.page.getByRole('button', { name: 'Xác nhận đây là đồ của tôi', exact: true }).waitFor();
+  for (const member of [A, B]) {
+    assert.equal(await member.page.getByLabel('Tin nhắn', { exact: true }).count(), 0);
+    assert.equal(await member.page.getByRole('button', { name: 'Gửi lịch hẹn', exact: true }).count(), 0);
+    assert.equal((await sendMessage(member, 'Tin nhắn khi mới có một xác nhận.')).error?.code, '42501');
+    const locked = await member.client.rpc('campusfind_workflow', { p_action: 'propose_handover', p_data: {
+      claim_id: claim, location: 'Campus security office', meeting_at: new Date(Date.now() + 86400000).toISOString(), revision: 0,
+    } });
+    assert.equal(locked.error?.code, '42501');
+  }
+  for (const actor of [A, C]) {
+    const rejected = await actor.client.rpc('campusfind_workflow', { p_action: 'confirm_claim_owner', p_data: { claim_id: claim } });
+    assert.equal(rejected.error?.code, '42501');
+  }
+  await B.page.setViewportSize({ width: 320, height: 720 });
+  assert.equal(await B.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await B.page.locator('#trao-doi').screenshot({ path: join(output, 'mobile-chat-locked.png') });
+  await B.page.getByRole('button', { name: 'Xác nhận đây là đồ của tôi', exact: true }).click();
+  await A.page.getByRole('heading', { name: 'Trao đổi bàn giao', exact: true }).waitFor();
+  await B.page.getByRole('heading', { name: 'Trao đổi bàn giao', exact: true }).waitFor();
+  await B.page.setViewportSize({ width: 390, height: 844 });
+  pass('FOUND chat and appointments stay locked for both until distinct holder and recipient confirmations; unlock syncs without reload');
   assert.equal(await recordStatus(item), 'IN_PROGRESS');
+  await A.page.getByText('Bạn là người giao đồ', { exact: true }).waitFor();
+  await B.page.goto(`${app}/my-claims`);
+  await B.page.getByRole('region', { name: 'Ai giao, ai nhận' }).getByText('Minh Trần (Bạn)', { exact: true }).waitFor();
+  assert.doesNotMatch(await B.page.getByRole('main').innerText(), /TK#/);
+  await B.page.setViewportSize({ width: 320, height: 720 });
+  assert.equal(await B.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await B.page.setViewportSize({ width: 390, height: 844 });
+  await B.page.getByRole('main').screenshot({ path: join(output, 'mobile-handover-list.png') });
+  await B.page.getByRole('link', { name: 'Nhắn tin và hẹn bàn giao' }).click();
+  await B.page.getByText('Bạn là người nhận đồ', { exact: true }).waitFor();
+  assert.doesNotMatch(await B.page.locator('#trao-doi').innerText(), /TK#/);
+  const sendInChat = async ({ page }, message) => {
+    await page.getByLabel('Tin nhắn', { exact: true }).fill(message);
+    await page.getByRole('button', { name: 'Gửi tin', exact: true }).click();
+  };
+  const log = ({ page }) => page.getByRole('log', { name: 'Lịch sử trò chuyện' });
+  const first = 'Chào bạn, mình đang giữ ví. Bạn tiện ghé qua trường lúc nào?';
+  const followup = 'Bạn xem giờ thuận tiện rồi nhắn lại nhé.';
+  const reply = 'Mình ghé được vào buổi chiều. Bạn gửi lịch giúp mình nhé.';
+  await B.page.goto(`${app}/my-claims`);
+  await sendInChat(A, first);
+  await bell(B, 1).waitFor();
+  await B.page.getByText('Tin nhắn mới', { exact: true }).waitFor();
+  const firstMessage = await A.client.from('claim_messages').select('id').eq('claim_id', claim).eq('body', first).single();
+  assert.ifError(firstMessage.error);
+  await sendInChat(A, followup);
+  await log(A).getByText(followup, { exact: true }).waitFor();
+  const seenOld = await B.client.rpc('campusfind_read_claim_activity', {
+    p_claim: claim, p_request: false, p_chat_through: firstMessage.data.id,
+  });
+  assert.ifError(seenOld.error);
+  const grouped = await B.client.from('claim_activity').select('unread').eq('claim_id', claim).eq('kind', 'MESSAGE').single();
+  assert.ifError(grouped.error);
+  assert.equal(grouped.data.unread, true, 'Reading an older message leaves the newer one unread');
+  await B.page.reload();
+  await B.page.getByText('Tin nhắn mới', { exact: true }).waitFor();
+  await bell(B, 1).click();
+  const unreadMessage = B.page.getByRole('link', { name: /^Có tin nhắn Chưa xem/ });
+  await unreadMessage.screenshot({ path: join(output, 'mobile-unread-message.png') });
+  await unreadMessage.click();
+  await log(B).getByText(first, { exact: true }).waitFor();
+  await log(B).getByText(followup, { exact: true }).waitFor();
+  await bell(B).waitFor();
+  await bell(A).waitFor();
+  pass('Unread messages group by conversation, survive reload and clear only through the message that was seen');
+  await sendInChat(B, reply);
+  await log(A).getByText(reply, { exact: true }).waitFor();
+  assert.equal(await B.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const request = randomUUID();
+  const once = await sendMessage(A, 'Tin nhắn kiểm tra gửi lại.', request);
+  assert.ifError(once.error);
+  assert.equal((await sendMessage(A, 'Tin nhắn kiểm tra gửi lại.', request)).data, once.data);
+  assert.equal((await sendMessage(A, 'Nội dung khác cùng mã gửi.', request)).error?.code, '22023');
+  assert.equal((await sendMessage(A, ' '.repeat(20))).error?.code, '22023');
+  assert.equal((await sendMessage(C, 'Người ngoài không được gửi.')).error?.code, '42501');
+  const read = actor => actor.client.from('claim_messages').select('body').eq('claim_id', claim);
+  const outsiderChat = await read(C);
+  assert.ifError(outsiderChat.error);
+  assert.deepEqual(outsiderChat.data, []);
+  const spoof = await C.client.from('claim_messages').insert({ claim_id: claim, sender_id: A.id, kind: 'MESSAGE', body: 'Giả mạo', request_id: randomUUID() });
+  assert.equal(spoof.error?.code, '42501');
+  pass('Two actual members exchange messages without reload; role boundaries, direct write denial and safe retry verified');
+
+  await B.page.goto(`${app}/notifications`);
+  await A.page.getByRole('button', { name: 'Gửi lịch hẹn', exact: true }).click();
+  await A.page.locator('#handover-form').waitFor();
+  await A.page.getByRole('button', { name: 'Liên hệ', exact: true }).click();
+  await A.page.locator('#handover-form').waitFor({ state: 'hidden' });
+  await A.page.locator('#handover-contacts').waitFor();
+  await A.page.getByRole('button', { name: 'Gửi lịch hẹn', exact: true }).click();
+  await A.page.locator('#handover-contacts').waitFor({ state: 'hidden' });
   await A.page.locator('#handover-location').selectOption('Campus security office');
-  const date = new Date(Date.now() + 86400000); const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  await A.page.locator('#handover-time').fill(local); await A.page.getByRole('button', { name: 'Đề xuất lịch bàn giao', exact: true }).click();
-  await A.page.getByText('Đang chờ bên còn lại chấp thuận', { exact: false }).waitFor();
-  await B.page.reload(); await B.page.getByRole('button', { name: 'Chấp thuận lịch hẹn', exact: true }).click();
-  await B.page.getByText('Hai bên đã thống nhất', { exact: false }).waitFor();
-  pass('Reporter reviews and approves evidence, proposes campus arrangement; claimant accepts through UI');
+  const local = futureCampusTime(1);
+  await A.page.locator('#handover-time').fill(local); await A.page.getByRole('button', { name: 'Gửi đề xuất vào chat', exact: true }).click();
+  await A.page.getByText('Chờ người kia chấp thuận', { exact: true }).waitFor();
+  const proposalCards = (actor) => log(actor).getByRole('article', { name: 'Đề xuất lịch hẹn' });
+  const accept = (actor) => proposalCards(actor).getByRole('button', { name: 'Chấp thuận lịch hẹn', exact: true });
+  await B.page.getByRole('link', { name: /^Cập nhật lịch hẹn Chưa xem/ }).click();
+  await accept(B).waitFor();
+  await bell(B).waitFor();
+  assert.equal(await accept(A).count(), 0);
+  assert.equal(await B.page.getByRole('button', { name: 'Sửa lịch hẹn', exact: true }).count(), 0);
+  await proposalCards(B).getByRole('button', { name: 'Yêu cầu đổi lịch', exact: true }).click();
+  await B.page.getByRole('button', { name: 'Gửi lịch hẹn', exact: true }).click();
+  await B.page.setViewportSize({ width: 320, height: 720 });
+  await B.page.getByLabel('Ngày, giờ hẹn (giờ Việt Nam)', { exact: true }).waitFor();
+  assert.equal(await B.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await A.page.getByText('Cần đề xuất lịch mới', { exact: true }).waitFor();
+  const secondTime = futureCampusTime(2);
+  await B.page.locator('#handover-time').fill(secondTime);
+  await B.page.getByRole('button', { name: 'Gửi đề xuất vào chat', exact: true }).click();
+  await accept(A).waitFor();
+  assert.equal(await proposalCards(A).first().getByRole('button').count(), 0);
+  assert.equal(await proposalCards(A).last().getByRole('button').count(), 2);
+  await accept(A).click();
+  await B.page.setViewportSize({ width: 390, height: 844 });
+  await A.page.getByText('Hai bên đã thống nhất', { exact: true }).waitFor();
+  await log(B).getByText('Hai bên đã thống nhất lịch hẹn', { exact: true }).waitFor();
+  assert.equal(await log(B).getByText('Đã đề xuất lịch hẹn', { exact: true }).count(), 2);
+  const settled = await A.client.from('handovers').select('meeting_at').eq('claim_id', claim).single();
+  assert.ifError(settled.error);
+  assert.equal(Date.parse(settled.data.meeting_at), Date.parse(`${secondTime}:00+07:00`));
+  await B.page.locator('#trao-doi').screenshot({ path: join(output, 'mobile-chat-appointment-dark.png') });
+  await B.page.getByRole('button', { name: 'Chuyển sang giao diện sáng', exact: true }).click();
+  await B.page.getByRole('button', { name: 'Chuyển sang giao diện tối', exact: true }).waitFor();
+  assert.equal(await B.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await B.page.locator('#trao-doi').screenshot({ path: join(output, 'mobile-chat-appointment.png') });
+  pass('Inside chat: propose, ask for a change, repropose, accept and sync both parties without reload in campus time');
+  if (isChatOnly) {
+    await B.page.reload();
+    await log(B).getByText(first, { exact: true }).waitFor();
+    await A.page.getByRole('button', { name: 'Xác nhận đã giao đồ', exact: true }).click();
+    const statusList = B.page.getByRole('list', { name: 'Xác nhận giao và nhận đồ' });
+    await statusList.getByRole('listitem').filter({ hasText: 'Giao đồ' }).getByText('Đã xác nhận', { exact: true }).waitFor();
+    await statusList.getByRole('listitem').filter({ hasText: 'Nhận đồ (Bạn)' }).getByText('Chưa xác nhận', { exact: true }).waitFor();
+    assert.equal(await recordStatus(item), 'IN_PROGRESS');
+    await B.page.getByRole('button', { name: 'Xác nhận đã nhận đồ', exact: true }).click();
+    await waitForStatus(item, 'RESOLVED');
+    await A.page.getByText('Bàn giao đã kết thúc.', { exact: false }).waitFor();
+    await log(A).getByText(reply, { exact: true }).waitFor();
+    assert.equal(await A.page.getByRole('button', { name: 'Gửi tin', exact: true }).count(), 0);
+    assert.equal((await sendMessage(A, 'Chặn gửi sau bàn giao.')).error?.code, '42501');
+    execFileSync(runtime, ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
+      input: `update public.profiles set role='ADMIN' where id='${C.id}';`, stdio: ['pipe', 'ignore', 'pipe'],
+    });
+    assert.deepEqual((await read(C)).data, []);
+    assert.deepEqual(errors, [], 'No browser runtime errors');
+    pass('Both confirmations are required; completed chat stays readable and cannot be written; ADMIN cannot read it');
+  } else {
+  const contactTool = actor => actor.page.locator('#trao-doi').getByRole('button', { name: /^Liên hệ(?: \(\d+\))?$/ });
+  await B.page.locator('#contact-value').waitFor({ state: 'hidden' });
+  await contactTool(B).click();
   await B.page.locator('#contact-value').fill('chosen-browser@example.invalid');
   assert.equal(await B.page.getByRole('button', { name: 'Đồng ý chia sẻ liên hệ', exact: true }).isDisabled(), true);
-  await B.page.getByRole('checkbox').check(); await B.page.getByRole('button', { name: 'Đồng ý chia sẻ liên hệ', exact: true }).click();
+  await B.page.locator('#handover-contacts').getByRole('checkbox').check(); await B.page.getByRole('button', { name: 'Đồng ý chia sẻ liên hệ', exact: true }).click();
   await B.page.getByText('chosen-browser@example.invalid', { exact: false }).waitFor();
-  await A.page.reload(); await A.page.getByText('chosen-browser@example.invalid', { exact: false }).waitFor();
+  await contactTool(A).click();
+  await A.page.getByText('chosen-browser@example.invalid', { exact: false }).waitFor();
+  await contactTool(A).click();
   await B.page.getByRole('button', { name: 'Thu hồi liên hệ đã chia sẻ', exact: true }).click();
   await B.page.getByText('chosen-browser@example.invalid', { exact: false }).waitFor({ state: 'hidden' });
+  await contactTool(A).click();
+  await A.page.locator('#handover-contacts').getByText('chosen-browser@example.invalid', { exact: true }).waitFor({ state: 'hidden' });
   pass('Chosen contact requires explicit checkbox consent and supports revocation');
   await C.page.goto(`${app}/admin`); await C.page.getByRole('heading', { name: 'Không tìm thấy dữ liệu' }).waitFor();
-  const D = await identity('admin');
+  D = await identity('admin');
   execFileSync(runtime, ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: `update public.profiles set role='ADMIN' where id='${D.id}';`, stdio: ['pipe', 'ignore', 'pipe'] });
   await A.page.getByRole('button', { name: 'Báo sự cố bàn giao', exact: true }).click();
   await A.page.getByRole('button', { name: 'Đồng ý tiếp tục bàn giao', exact: true }).waitFor();
@@ -132,6 +308,7 @@ try {
   await B.page.goto(`${app}/my-claims`); await B.page.getByRole('heading', { name: title }).getByRole('link').click();
   await B.page.getByText(evidence, { exact: true }).waitFor();
   pass('Resolved item disappears from discovery; reporter closes and claimant retains history');
+  }
   const lostTitle = `Lost keys ${tag}`;
   const finderText = `Private finder response ${tag}: keys held after finding them at the library desk.`;
   const lostOwnerProof = `Private owner evidence ${tag}: an orange thread is hidden inside the key pouch.`;
@@ -158,29 +335,36 @@ try {
   await A.page.getByRole('button', { name: 'Có thể là đồ của tôi', exact: true }).click();
   await A.page.getByRole('heading', { name: 'Xác minh chủ đồ trước khi bàn giao', exact: true }).waitFor();
   assert.equal(await recordStatus(lostItem), 'OPEN');
-  assert.equal(await A.page.getByRole('heading', { name: 'Thống nhất bàn giao', exact: true }).count(), 0);
+  assert.equal(await A.page.getByRole('heading', { name: 'Trao đổi bàn giao', exact: true }).count(), 0);
   assert.equal(await A.page.getByRole('button', { name: 'Bằng chứng khớp, đồng ý bàn giao', exact: true }).count(), 0);
   await A.page.locator('#owner-proof').fill(lostOwnerProof);
   await A.page.getByRole('button', { name: 'Xem lại bằng chứng của tôi', exact: true }).click();
-  await A.page.getByRole('button', { name: 'Gửi bằng chứng cho người giữ đồ', exact: true }).click();
+  await A.page.getByRole('button', { name: 'Xác nhận là đồ của tôi và gửi bằng chứng', exact: true }).click();
   await A.page.getByText('Đang chờ người giữ đồ đối chiếu bằng chứng.', { exact: true }).waitFor();
-  await B.page.reload(); await B.page.getByText(lostOwnerProof, { exact: true }).waitFor();
+  await B.page.getByText(lostOwnerProof, { exact: true }).waitFor();
+  assert.equal(await B.page.getByRole('heading', { name: 'Trao đổi bàn giao', exact: true }).count(), 0);
+  const lockedLost = await B.client.rpc('campusfind_send_claim_message', {
+    p_claim: lostClaim, p_request: randomUUID(), p_body: 'Bằng chứng chưa được đối chiếu.',
+  });
+  assert.equal(lockedLost.error?.code, '42501');
   assert.equal(await B.page.locator('#owner-proof').count(), 0);
   assert.equal(await B.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await B.page.screenshot({ path: join(output, 'mobile-lost-owner-verification.png'), fullPage: true });
-  for (const outsider of [C, D]) {
+  for (const outsider of [C, D].filter(Boolean)) {
     await outsider.page.goto(`${app}/claims/${lostClaim}`);
     await outsider.page.getByRole('heading', { name: 'Không tìm thấy dữ liệu' }).waitFor();
     assert.equal((await outsider.page.locator('body').innerText()).includes(lostOwnerProof), false);
   }
   pass('LOST selection requires separate private owner proof; owner cannot self-verify; unrelated member and ADMIN cannot read it');
   await B.page.getByRole('button', { name: 'Bằng chứng khớp, đồng ý bàn giao', exact: true }).click();
-  await B.page.getByRole('heading', { name: 'Thống nhất bàn giao', exact: true }).waitFor();
+  await B.page.getByRole('heading', { name: 'Trao đổi bàn giao', exact: true }).waitFor();
+  await A.page.getByRole('heading', { name: 'Trao đổi bàn giao', exact: true }).waitFor();
   assert.equal(await recordStatus(lostItem), 'IN_PROGRESS');
+  await B.page.getByRole('button', { name: 'Gửi lịch hẹn', exact: true }).click();
   await B.page.locator('#handover-location').selectOption('Campus security office');
   await B.page.locator('#handover-time').fill(local);
-  await B.page.getByRole('button', { name: 'Đề xuất lịch bàn giao', exact: true }).click();
-  await B.page.getByText('Đang chờ bên còn lại chấp thuận', { exact: false }).waitFor();
+  await B.page.getByRole('button', { name: 'Gửi đề xuất vào chat', exact: true }).click();
+  await B.page.getByText('Chờ người kia chấp thuận', { exact: true }).waitFor();
   await A.page.reload(); await A.page.getByRole('button', { name: 'Chấp thuận lịch hẹn', exact: true }).click();
   await A.page.getByRole('button', { name: 'Xác nhận đã nhận đồ', exact: true }).waitFor();
   assert.equal(await A.page.getByRole('button', { name: 'Xác nhận đã giao đồ', exact: true }).count(), 0);
@@ -203,9 +387,10 @@ try {
   await B.page.getByText(lostOwnerProof, { exact: true }).waitFor();
   pass('LOST finder verifies owner and confirms delivery; reporter confirms receipt; resolved report leaves discovery and private history remains');
   assert.deepEqual(errors, [], 'No browser runtime errors');
-  console.log(`LOCAL BROWSER WORKFLOW: ${checks} passed; hosted E2E NOT RUN. Evidence: ${output}`);
+  console.log(`LOCAL BROWSER ${isChatOnly ? 'CHAT' : 'WORKFLOW'}: ${checks} passed; hosted E2E NOT RUN. Evidence: ${output}`);
 } catch (error) {
   if (debugPage && !debugPage.isClosed()) { await debugPage.screenshot({ path: join(output, 'failure.png'), fullPage: true }); console.log('UI status:', await debugPage.locator('[role=alert], [role=status]').allTextContents()); }
+  if (errors.length) console.log('Browser runtime errors:', errors);
   throw error;
 } finally {
   await browser.close();

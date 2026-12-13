@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { accountCode } from "@/features/identity/actors";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -9,21 +8,33 @@ import {
   Inbox,
   ShieldCheck,
   HeartHandshake,
+  House,
   LayoutDashboard,
-  Route,
   Menu,
-  PlusCircle,
+  Plus,
   Search,
   X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { LogoutButton } from "@/features/auth/logout-button";
+import { CampusBrand } from "./campus-brand";
+import { ThemeToggle } from "./theme-toggle";
+import { ClaimActivityBell } from "@/features/workflow/claim-activity";
 
 interface CampusHeaderProps {
   authenticated?: boolean;
   userEmail?: string | null;
   displayName?: string | null;
+}
+
+export function CampusSearch({ label = "Tìm đồ thất lạc" }: { label?: string }) {
+  return (
+    <form method="get" action="/items" className="campus-search" aria-label={label}>
+      <button type="submit" aria-label="Tìm kiếm"><Search aria-hidden="true" /></button>
+      <input type="search" aria-label={label} name="q" maxLength={120} enterKeyHint="search" placeholder="Tìm món đồ…" />
+    </form>
+  );
 }
 
 export function CampusHeader({
@@ -43,7 +54,7 @@ export function CampusHeader({
     return () => document.removeEventListener("keydown", close);
   }, [mobileMenuOpen]);
   const [admin, setAdmin] = useState(false);
-  const [identity, setIdentity] = useState<{ id: string; name: string } | null>(null);
+  const [accountName, setAccountName] = useState<string | null>(null);
   useEffect(() => {
     if (!authenticated) return;
     const client = createClient();
@@ -57,9 +68,9 @@ export function CampusHeader({
         const profile = !error && data.user ? await client.from("profiles").select("role,display_name").eq("id", data.user.id).maybeSingle() : null;
         if (!disposed && ticket === generation) {
           setAdmin(!profile?.error && profile?.data?.role === "ADMIN");
-          setIdentity(!error && data.user ? { id: data.user.id, name: profile?.data?.display_name?.trim() || "Thành viên" } : null);
+          setAccountName(!error && data.user ? profile?.data?.display_name?.trim() || "Thành viên" : null);
         }
-      } catch { if (!disposed && ticket === generation) { setAdmin(false); setIdentity(null); } }
+      } catch { if (!disposed && ticket === generation) { setAdmin(false); setAccountName(null); } }
     };
     const schedule = () => {
       const timer = setTimeout(() => { timers.delete(timer); void check(); }, 0);
@@ -67,27 +78,19 @@ export function CampusHeader({
     };
     schedule();
     const { data: { subscription } } = client.auth.onAuthStateChange(event => {
-      if (event === "SIGNED_OUT") { generation++; setAdmin(false); setIdentity(null); }
+      if (event === "SIGNED_OUT") { generation++; setAdmin(false); setAccountName(null); }
       else if (event === "SIGNED_IN" || event === "USER_UPDATED") schedule();
     });
     return () => { disposed = true; generation++; timers.forEach(clearTimeout); subscription.unsubscribe(); };
   }, [authenticated]);
 
   const navLinks = [
+    { href: "/", label: "Trang chủ", icon: House, active: pathname === "/" },
     {
       href: "/items",
-      label: "Bảng tin tìm đồ",
-      enLabel: "Browse items",
+      label: "Bảng tin",
       icon: Search,
       active: pathname === "/items" || (pathname.startsWith("/items/") && pathname !== "/items/new"),
-    },
-    {
-      href: "/items/new",
-      label: "Đăng tin báo",
-      enLabel: "Report item",
-      icon: PlusCircle,
-      active: pathname === "/items/new",
-      highlight: true,
     },
   ];
 
@@ -121,16 +124,36 @@ export function CampusHeader({
 
   return (
     <header className="campus-header">
-      <div className="page-width header-row">
-        <Link href="/" className="campus-brand" aria-label="Trang chủ CampusFind"><span className="brand-mark"><Route aria-hidden="true" className="size-5" /></span>CampusFind<span className="text-primary">.</span></Link>
-        <nav aria-label="Điều hướng chính" className="desktop-nav">{navLinks.map(link => renderLink(link))}{!authenticated && <Link className="nav-link" href="/#how-it-works">Cách hoạt động</Link>}</nav>
-        <div className="desktop-account ml-auto flex items-center gap-3">
-          {authenticated ? <><Button asChild variant="ghost" size="sm"><Link href="/dashboard" className="max-w-48 truncate">{identity?.name || displayName || userEmail?.split("@")[0] || "Tài khoản"}</Link></Button><LogoutButton /></> : <><Button asChild variant="ghost" size="sm"><Link href="/login">Đăng nhập</Link></Button><Button asChild size="sm"><Link href="/register">Tạo tài khoản<PlusCircle aria-hidden="true" /></Link></Button></>}
+      <div className="header-width header-row">
+        <CampusBrand />
+        <nav aria-label="Điều hướng chính" className="desktop-nav">{navLinks.map(link => renderLink(link))}<Link className="nav-link" href="/#how-it-works">Cách sử dụng</Link></nav>
+        <div className="desktop-account ml-auto items-center gap-2">
+          <CampusSearch />
+          <Button asChild size="sm"><Link href="/items/new"><Plus aria-hidden="true" />Đăng tin</Link></Button>
+          {authenticated ? <><Button asChild variant="outline" size="sm"><Link href="/dashboard" className="max-w-36"><span className="truncate">{accountName || displayName || userEmail?.split("@")[0] || "Tài khoản"}</span></Link></Button><LogoutButton /></> : <><Button asChild variant="ghost" size="sm"><Link href="/login">Đăng nhập</Link></Button><Button asChild variant="outline" size="sm" className="desktop-register"><Link href="/register">Đăng ký</Link></Button></>}
         </div>
-        <Button ref={menuButton} variant="outline" size="icon" className="ml-auto lg:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation" aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}>{mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</Button>
+        <div className={authenticated ? "header-controls header-controls-member" : "header-controls"}>
+          {authenticated && <ClaimActivityBell />}
+          <ThemeToggle />
+          <div className="mobile-header-actions">
+            <Button asChild size="icon" className="header-quick-post"><Link href="/items/new" aria-label="Đăng tin mới"><Plus aria-hidden="true" /></Link></Button>
+            <Button ref={menuButton} variant="outline" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation" aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}>{mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</Button>
+          </div>
+        </div>
       </div>
-      {authenticated && <div className="account-nav"><nav className="page-width account-nav-inner" aria-label="Không gian cá nhân">{authNavLinks.map(link => renderLink(link))}{identity && <Link href="/dashboard" className="ml-auto flex items-center py-2 text-xs text-muted-foreground" aria-label="Tài khoản đang đăng nhập">{identity.name} · {accountCode(identity.id)}</Link>}</nav></div>}
-      {mobileMenuOpen && <div id="mobile-navigation" className="mobile-menu lg:hidden"><div className="page-width"><nav aria-label="Điều hướng di động">{navLinks.map(link => renderLink(link, true))}{!authenticated && <Link href="/#how-it-works" className="nav-link" onClick={() => setMobileMenuOpen(false)}>Cách hoạt động</Link>}{authenticated && <div className="mt-3 border-t border-border pt-3">{authNavLinks.map(link => renderLink(link, true))}</div>}</nav><div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">{authenticated ? <LogoutButton /> : <><Button asChild variant="outline" className="flex-1"><Link href="/login" onClick={() => setMobileMenuOpen(false)}>Đăng nhập</Link></Button><Button asChild className="flex-1"><Link href="/register" onClick={() => setMobileMenuOpen(false)}>Tạo tài khoản</Link></Button></>}</div></div></div>}
+      {authenticated && <div className="account-nav"><nav className="header-width account-nav-inner" aria-label="Không gian cá nhân">{authNavLinks.map(link => renderLink(link))}{accountName && <Link href="/dashboard" className="account-identity" aria-label={`Tài khoản đang đăng nhập: ${accountName}`}>{accountName}</Link>}</nav></div>}
+      <div id="mobile-navigation" className="mobile-menu lg:hidden" hidden={!mobileMenuOpen}>
+        <div className="header-width">
+          <CampusSearch />
+          <nav aria-label="Điều hướng di động" className="mt-2">
+            {navLinks.map(link => renderLink(link, true))}
+            {authenticated && renderLink({ href: "/items/new", label: "Đăng tin mới", icon: Plus, active: pathname === "/items/new" }, true)}
+            <Link href="/#how-it-works" className="nav-link" onClick={() => setMobileMenuOpen(false)}>Cách sử dụng</Link>
+            {authenticated && <div className="mt-2 border-t border-border pt-2">{authNavLinks.map(link => renderLink(link, true))}</div>}
+          </nav>
+          <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3">{authenticated ? <LogoutButton /> : <><Button asChild variant="outline" className="flex-1"><Link href="/login" onClick={() => setMobileMenuOpen(false)}>Đăng nhập</Link></Button><Button asChild className="flex-1"><Link href="/register" onClick={() => setMobileMenuOpen(false)}>Tạo tài khoản</Link></Button></>}</div>
+        </div>
+      </div>
     </header>
   );
 }

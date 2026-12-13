@@ -9,7 +9,7 @@ export function actorName(id: string, labels?: ActorLabels | null) {
   return (id === labels?.reporter_id ? labels.reporter_display_name : id === labels?.respondent_id ? labels.respondent_display_name : null)?.trim() || "Thành viên";
 }
 export function actorText(id: string, labels?: ActorLabels | null, viewerId?: string) {
-  return `${actorName(id, labels)}${id === viewerId ? " (Bạn)" : ""} · ${accountCode(id)}`;
+  return `${actorName(id, labels)}${id === viewerId ? " (Bạn)" : ""}`;
 }
 export async function loadActorLabels(client: SupabaseClient, itemIds: string[] = [], claimIds: string[] = []) {
   if (!itemIds.length && !claimIds.length) return new Map<string, ActorLabels>();

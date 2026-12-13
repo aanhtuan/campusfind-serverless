@@ -14,17 +14,17 @@ export function TypeBadge({ type, showIcon = true, className, ...props }: TypeBa
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold",
         isLost
-          ? "bg-rose-100 text-rose-950 border border-rose-400 "
-          : "bg-emerald-100 text-emerald-950 border border-emerald-400 ",
+          ? "bg-danger-light text-destructive border border-danger-border "
+          : "bg-success-light text-success border border-success-border ",
         className
       )}
       {...props}
     >
       {showIcon && (
         isLost ? (
-          <HelpCircle aria-hidden="true" className="size-3.5 stroke-[2.8] text-rose-700" />
+          <HelpCircle aria-hidden="true" className="size-3.5 stroke-[2.8] text-destructive" />
         ) : (
-          <Sparkles aria-hidden="true" className="size-3.5 stroke-[2.8] text-emerald-700" />
+          <Sparkles aria-hidden="true" className="size-3.5 stroke-[2.8] text-success" />
         )
       )}
       <span>{isLost ? "Báo mất" : "Nhặt được"}</span>
@@ -47,21 +47,21 @@ export function StatusBadge({ status, showIcon = true, className, ...props }: St
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all",
-        isOpen && "bg-amber-100 text-amber-950 border border-amber-300 ",
-        isResolved && "bg-emerald-100 text-emerald-950 border border-emerald-300 ",
-        isInProgress && "bg-sky-100 text-sky-950 border border-sky-300",
-        !isOpen && !isResolved && !isInProgress && "bg-slate-100 text-slate-800 border border-slate-300",
+        isOpen && "bg-warning-light text-warning border border-warning-border ",
+        isResolved && "bg-success-light text-success border border-success-border ",
+        isInProgress && "bg-info-light text-info border border-info-border",
+        !isOpen && !isResolved && !isInProgress && "bg-muted text-muted-foreground border border-border",
         className
       )}
       {...props}
     >
       {showIcon && (
         isOpen || isInProgress ? (
-          <Clock aria-hidden="true" className="size-3 stroke-[2.4] text-amber-700" />
+          <Clock aria-hidden="true" className="size-3 stroke-[2.4] text-warning" />
         ) : isResolved ? (
-          <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-emerald-700" />
+          <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-success" />
         ) : (
-          <XCircle aria-hidden="true" className="size-3 stroke-[2.4] text-slate-500" />
+          <XCircle aria-hidden="true" className="size-3 stroke-[2.4] text-muted-foreground" />
         )
       )}
       <span>
@@ -87,23 +87,23 @@ export function WorkflowBadge({ status, label, className, ...props }: WorkflowBa
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all",
-        isPending && "bg-amber-100 text-amber-950 border border-amber-300 ",
-        isApproved && "bg-emerald-100 text-emerald-950 border border-emerald-300 ",
-        isRejected && "bg-rose-100 text-rose-950 border border-rose-300 ",
-        isCancelled && "bg-slate-100 text-slate-700 border border-slate-300",
-        !isPending && !isApproved && !isRejected && !isCancelled && "bg-emerald-100 text-emerald-950 border border-emerald-300 ",
+        isPending && "bg-warning-light text-warning border border-warning-border ",
+        isApproved && "bg-success-light text-success border border-success-border ",
+        isRejected && "bg-danger-light text-destructive border border-danger-border ",
+        isCancelled && "bg-muted text-muted-foreground border border-border",
+        !isPending && !isApproved && !isRejected && !isCancelled && "bg-success-light text-success border border-success-border ",
         className
       )}
       {...props}
     >
       {isPending ? (
-        <Clock aria-hidden="true" className="size-3 stroke-[2.4] text-amber-700" />
+        <Clock aria-hidden="true" className="size-3 stroke-[2.4] text-warning" />
       ) : isApproved ? (
-        <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-emerald-700" />
+        <CheckCircle2 aria-hidden="true" className="size-3 stroke-[2.4] text-success" />
       ) : isRejected || isCancelled ? (
-        <XCircle aria-hidden="true" className="size-3 stroke-[2.4] text-rose-600" />
+        <XCircle aria-hidden="true" className="size-3 stroke-[2.4] text-destructive" />
       ) : (
-        <Sparkles aria-hidden="true" className="size-3 stroke-[2.4] text-emerald-700" />
+        <Sparkles aria-hidden="true" className="size-3 stroke-[2.4] text-success" />
       )}
       <span>{label || status}</span>
     </span>

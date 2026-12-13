@@ -9,5 +9,6 @@ export function workflowStatusLabel(claim: ClaimWithItem) {
   if (claim.items.type === "LOST" && claim.status === "APPROVED") {
     return claim.ownership_verified_at ? "Đã xác minh chủ đồ" : "Đã chọn · Chờ xác minh chủ đồ";
   }
+  if (claim.status === "APPROVED" && !claim.owner_confirmed_at) return "Chờ người nhận xác nhận";
   return claimStatusLabels[claim.status];
 }

@@ -60,6 +60,11 @@ try:
         assert sum(r.returncode == 0 for r in results) == 1, [r.stderr for r in results]
         assert sql(f"select status from public.items where id='{item}';").stdout.strip() == 'IN_PROGRESS'
         print('PASS: duplicate concurrent holder verification advances LOST exactly once')
+    else:
+        results = race([rpc(claimant, 'confirm_claim_owner', dict(claim_id=approved)) for _ in range(2)])
+        assert all(r.returncode == 0 for r in results), [r.stderr for r in results]
+        assert sql(f"select owner_confirmed_at is not null from public.claims where id='{approved}';").stdout.strip() == 't'
+        print('PASS: concurrent retries of recipient confirmation are safe')
     proposed = dict(claim_id=approved, location='Campus security office', meeting_at='2099-01-01T00:00:00Z', revision=0)
     # SQL generates a future date relative to the server so this test never ages.
     meeting = sql("select (now()+interval '1 day')::text;").stdout.strip()

@@ -45,7 +45,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="min-w-0">
         <article className="space-y-3 rounded-xl border border-border bg-card p-5">
           <div className="flex flex-wrap gap-2"><TypeBadge type={item.type} /><StatusBadge status={item.status} />
-            {hidden && <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-bold text-amber-950">Đang ẩn</span>}
+            {hidden && <span className="rounded-md bg-warning-light px-2 py-1 text-xs font-bold text-warning">Đang ẩn</span>}
           </div>
           <h2 className="break-words text-xl font-bold">{item.title}</h2>
           <p className="break-words text-sm text-muted-foreground">{categoryLabel(item.category)} · {item.location}</p>
@@ -59,7 +59,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               {entries.map(row => <li className="space-y-2 p-4" key={row.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{violationReasons[row.reason]}</p>
-                  <span className={`rounded-md px-2 py-1 text-xs font-semibold ${row.status === "PENDING" ? "bg-amber-100 text-amber-950" : "bg-muted text-muted-foreground"}`}>{violationStatuses[row.status]}</span>
+                  <span className={`rounded-md px-2 py-1 text-xs font-semibold ${row.status === "PENDING" ? "bg-warning-light text-warning" : "bg-muted text-muted-foreground"}`}>{violationStatuses[row.status]}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">{formatCampusDate(row.created_at)}</p>
                 {row.note && <p className="whitespace-pre-wrap break-words text-sm">{row.note}</p>}

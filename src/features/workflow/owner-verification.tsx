@@ -33,14 +33,14 @@ export function OwnerVerification({
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
+    <section id="trao-doi" className="mt-6 scroll-mt-24 rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
       {/* Header */}
       <div className="border-b border-border/60 pb-4">
         <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
           Xác minh chủ đồ trước khi bàn giao
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          Phản hồi đã được chọn nhưng quyền sở hữu chưa được xác minh. Người đang giữ đồ cần đối chiếu bằng chứng riêng của người báo mất trước khi đồng ý trao lại. Không gửi mật khẩu hay số giấy tờ định danh.
+          Chat và lịch hẹn sẽ mở sau khi người báo mất xác nhận đây là đồ của mình và người giữ đồ đối chiếu bằng chứng thành công.
         </p>
       </div>
 
@@ -67,14 +67,15 @@ export function OwnerVerification({
             </p>
 
             {reporter ? (
-              <div className="flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs font-semibold text-amber-900">
-                <Clock className="size-4 text-amber-600 shrink-0" />
+              <div className="flex items-center gap-2 rounded-xl bg-warning-light border border-warning-border p-3 text-xs font-semibold text-warning">
+                <Clock className="size-4 text-warning shrink-0" />
                 <span>Đang chờ người giữ đồ đối chiếu bằng chứng.</span>
               </div>
             ) : (
               <div className="flex flex-wrap gap-3 pt-2">
                 <WorkflowButton
                   variant="default"
+                  className="h-auto min-h-12 whitespace-normal px-4 py-2.5 text-base leading-snug"
                   request={{
                     action: "verify_owner",
                     data: { claim_id: claim.id, decision: "APPROVED" },
@@ -98,7 +99,7 @@ export function OwnerVerification({
           preview ? (
             <div className="space-y-4 rounded-2xl border border-border/80 bg-secondary/30 p-5">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <ShieldAlert className="size-4 text-amber-600" />
+                <ShieldAlert className="size-4 text-warning" />
                 <span>Kiểm tra bằng chứng của bạn</span>
               </h3>
               <div className="rounded-xl border border-border/80 bg-card p-4">
@@ -118,14 +119,14 @@ export function OwnerVerification({
                       },
                     })
                   }
-                  className="gap-2"
+                  className="h-auto min-h-12 gap-2 whitespace-normal px-4 py-2.5 text-base leading-snug"
                 >
                   {operation.busy ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
                     <Send className="size-4" />
                   )}
-                  <span>Gửi bằng chứng cho người giữ đồ</span>
+                  <span>Xác nhận là đồ của tôi và gửi bằng chứng</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -197,7 +198,7 @@ export function OwnerVerification({
             role="status"
             className="flex items-center gap-1.5 text-xs font-semibold text-primary"
           >
-            <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="size-3.5 text-success shrink-0" />
             <span>{operation.message}</span>
           </p>
         )}

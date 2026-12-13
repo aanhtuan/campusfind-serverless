@@ -10,3 +10,9 @@ Downloaded 2026-11-17 from Google Fonts:
 - License: https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/OFL.txt
 
 These files are self-hosted through next/font/local. Browser visits make no font requests to Google.
+
+Newsreader by Production Type, distributed under SIL Open Font License 1.1 (see newsreader-OFL.txt). Self-hosted Google Fonts v26 WOFF2, normal style, weight 500–700 and optical size 6–72:
+
+- Latin: https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK4397yjA.woff2
+- Vietnamese: https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439HyjJBG.woff2
+- License: https://raw.githubusercontent.com/google/fonts/main/ofl/newsreader/OFL.txt

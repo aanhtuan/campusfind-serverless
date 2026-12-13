@@ -109,17 +109,17 @@ export function ReportForm({ report }: { report?: ItemReport }) {
       className="rounded-2xl border border-border/80 bg-card p-6 sm:p-10"
     >
       {/* Privacy Notice Alert */}
-      <div className="mb-8 flex items-start gap-3.5 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 sm:p-5 text-amber-950">
-        <ShieldAlert className="size-5 text-amber-700 shrink-0 mt-0.5" />
+      <div className="mb-8 flex items-start gap-3.5 rounded-2xl border border-warning-border/80 bg-warning-light/70 p-4 sm:p-5 text-warning">
+        <ShieldAlert className="size-5 text-warning shrink-0 mt-0.5" />
         <div className="text-xs leading-relaxed space-y-1">
-          <p className="font-bold text-amber-900 text-sm">
+          <p className="font-bold text-warning text-sm">
             Nguyên tắc bảo mật thông tin học đường
           </p>
           <p>
             Tin báo sẽ được hiển thị công khai trên bảng tin chung của trường. Tuyệt đối{" "}
             <strong>không nhập mật khẩu, số căn cước, mã thẻ ngân hàng</strong> hoặc các bằng chứng sở hữu bí mật vào phần mô tả.
           </p>
-          <p className="text-amber-800/90 pt-0.5">
+          <p className="text-warning/90 pt-0.5">
             {report
               ? "Loại tin báo (Mất/Nhặt) và quyền sở hữu không thể thay đổi sau khi tạo."
               : "Hãy lưu thông tin cơ bản trước, sau đó bạn có thể tải lên tối đa 3 ảnh minh họa."}
@@ -304,12 +304,12 @@ export function ReportForm({ report }: { report?: ItemReport }) {
           aria-live="polite"
           className={`mt-6 flex items-start gap-2.5 rounded-2xl p-4 text-sm ${
             savedId
-              ? "border border-emerald-200 bg-emerald-50 text-emerald-950 font-medium"
+              ? "border border-success-border bg-success-light text-success font-medium"
               : "border border-destructive/20 bg-destructive/10 text-destructive font-medium"
           }`}
         >
           {savedId ? (
-            <CheckCircle2 className="size-5 shrink-0 text-emerald-600 mt-0.5" />
+            <CheckCircle2 className="size-5 shrink-0 text-success mt-0.5" />
           ) : (
             <AlertCircle className="size-5 shrink-0 text-destructive mt-0.5" />
           )}

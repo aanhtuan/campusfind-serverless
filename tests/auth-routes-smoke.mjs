@@ -7,7 +7,7 @@ const expectedOrigin = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://local
 async function read(path) {
   return fetch(new URL(path, base), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
 }
-for (const path of ['/dashboard', '/items/new', '/my-reports', '/my-claims', '/dashboard/settings', '/claims/new', '/incoming-claims', '/admin']) {
+for (const path of ['/dashboard', '/items/new', '/my-reports', '/my-claims', '/dashboard/settings', '/claims/new', '/incoming-claims', '/notifications', '/admin']) {
   const response = await read(path + '?page=2');
   assert.equal(response.status, 307, path);
   const destination = new URL(response.headers.get('location'), base);

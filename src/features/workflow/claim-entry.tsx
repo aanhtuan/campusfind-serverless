@@ -79,7 +79,7 @@ export async function ClaimEntry({
               : `/claims/new?item=${item.id}`
           }
         >
-          <Sparkles className="size-4 text-amber-300" />
+          <Sparkles className="size-4 text-warning" />
           <span>
             {existing.data
               ? lost

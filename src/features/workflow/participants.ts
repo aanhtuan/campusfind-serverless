@@ -7,3 +7,9 @@ export function participants(claim: ClaimWithItem) {
     ownerId: lost ? claim.items.reporter_id : claim.claimant_id,
     verified: !lost || Boolean(claim.ownership_verified_at) };
 }
+
+export function canOpenClaimChat(claim: ClaimWithItem) {
+  if (claim.status !== "APPROVED") return false;
+  if (claim.items.type === "LOST") return Boolean(claim.ownership_verified_at);
+  return Boolean(claim.owner_confirmed_at) || ["RESOLVED", "CLOSED"].includes(claim.items.status);
+}

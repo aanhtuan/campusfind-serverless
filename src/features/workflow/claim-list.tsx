@@ -3,9 +3,9 @@ import Link from "next/link";
 import {
   ArrowRight,
   Calendar,
-  Clock,
   FileSearch,
   Inbox,
+  MessageCircle,
   Send,
   Sparkles,
 } from "lucide-react";
@@ -20,6 +20,8 @@ import { loadActorLabels } from "@/features/identity/actors";
 import { ClaimActors } from "@/features/identity/actor-summary";
 import { workflowStatusLabel } from "./labels";
 import { CLAIM_PAGE_SIZE, listClaims } from "./services";
+import { canOpenClaimChat } from "./participants";
+import { ClaimActivityBadges } from "./claim-activity";
 
 export async function ClaimList({
   incoming,
@@ -45,69 +47,71 @@ export async function ClaimList({
       title={incoming ? "Yêu cầu & phản hồi gửi đến" : "Yêu cầu & phản hồi của tôi"}
       subtitle={
         incoming
-          ? "Xét duyệt các phản hồi nhặt được và yêu cầu nhận đồ từ các thành viên khác gửi đến tin báo của bạn."
-          : "Theo dõi tiến trình xét duyệt, gửi bằng chứng xác minh và phối hợp bàn giao tại trường học."
+          ? "Xem và duyệt phản hồi gửi đến tin báo của bạn."
+          : "Theo dõi xác minh, lịch hẹn và bàn giao."
       }
     >
       {/* Switcher Tabs: Incoming vs Outgoing */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-border/80 pb-4">
-        <div className="inline-flex rounded-2xl border border-border/80 bg-card p-1.5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <nav aria-label="Loại yêu cầu" className="grid w-full grid-cols-2 gap-1 rounded-lg border border-border bg-card p-1 sm:w-auto">
           <Link
             href="/incoming-claims"
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
+            aria-current={incoming ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2 py-2 text-center text-(length:--tab-label-size) font-semibold transition-colors sm:px-4 ${
               incoming
                 ? "bg-primary text-primary-foreground "
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Inbox className="size-4" />
-            <span>Phản hồi gửi đến tôi</span>
+            <Inbox aria-hidden="true" className="size-4 shrink-0" />
+            <span>Gửi đến tôi</span>
           </Link>
           <Link
             href="/my-claims"
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
+            aria-current={!incoming ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2 py-2 text-center text-(length:--tab-label-size) font-semibold transition-colors sm:px-4 ${
               !incoming
                 ? "bg-primary text-primary-foreground "
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Send className="size-4" />
-            <span>Yêu cầu tôi đã gửi</span>
+            <Send aria-hidden="true" className="size-4 shrink-0" />
+            <span>Tôi đã gửi</span>
           </Link>
-        </div>
+        </nav>
 
         {(page === 1 || claims.length > 0) && <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <Sparkles className="size-3.5 text-amber-500" />
+          <Sparkles className="size-3.5 text-warning" />
           <span>{total.toLocaleString("vi-VN")} mục</span>
         </div>}
       </div>
 
       {/* Main Grid or Empty State */}
       {claims.length ? (
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {claims.map((claim) => {
-            const isFound = claim.items.type === "FOUND";
             const statusLabel = workflowStatusLabel(claim);
             const isCompleted =
               claim.status === "APPROVED" &&
               ["RESOLVED", "CLOSED"].includes(claim.items.status);
             const isPending = claim.status === "PENDING";
             const isApproved = claim.status === "APPROVED";
+            const hasChat = canOpenClaimChat(claim);
 
             return (
               <article
                 key={claim.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary/50"
+                className="group flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 sm:p-4"
               >
                 <div>
                   {/* Badges Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
                     <TypeBadge type={claim.items.type} />
                     <WorkflowBadge status={claim.status} label={statusLabel} />
                   </div>
 
                   {/* Title */}
-                  <h2 className="mt-4 text-lg font-bold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-xl [overflow-wrap:anywhere]">
+                  <h2 className="mt-3 text-sm font-semibold text-foreground transition-colors group-hover:text-primary [overflow-wrap:anywhere]">
                     <Link
                       href={`/claims/${claim.id}`}
                       className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:ring-ring"
@@ -115,9 +119,10 @@ export async function ClaimList({
                       {claim.items.title}
                     </Link>
                   </h2>
+                  <ClaimActivityBadges claimId={claim.id} />
 
                   {/* Actor & Progress Context */}
-                  <div className="mt-4">
+                  <div className="mt-3">
                     <ClaimActors
                       claim={{
                         ...claim,
@@ -128,32 +133,26 @@ export async function ClaimList({
                   </div>
 
                   {/* Meta Dates */}
-                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1.5 font-medium">
-                      <Calendar className="size-3.5 text-primary" />
+                      <Calendar aria-hidden="true" className="size-4 text-primary" />
                       <span>Ngày gửi:</span>
                       <time dateTime={claim.created_at} className="font-semibold text-foreground">
                         {formatCampusDate(claim.created_at)}
                       </time>
                     </div>
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <Clock className="size-3.5 text-amber-600" />
-                      <span>Cập nhật:</span>
-                      <span className="font-semibold text-foreground">
-                        {formatCampusDate(claim.updated_at)}
-                      </span>
-                    </div>
                   </div>
                 </div>
 
                 {/* Bottom Action CTA */}
-                <div className="mt-6 border-t border-border/60 pt-4">
+                <div className="mt-3 border-t border-border pt-3">
                   <Button
                     asChild
-                    variant="outline"
-                    className="w-full justify-center group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary"
+                    variant={hasChat && !isCompleted ? "default" : "outline"}
+                    className="h-auto min-h-11 w-full justify-center whitespace-normal px-3 py-2 text-center text-sm leading-snug"
                   >
-                    <Link href={`/claims/${claim.id}`} className="gap-2">
+                    <Link href={`/claims/${claim.id}${isApproved ? "#trao-doi" : ""}`} className="gap-2">
+                      {hasChat && <MessageCircle aria-hidden="true" className="size-4" />}
                       <span>
                         {isCompleted
                           ? "Xem lịch sử trao trả"
@@ -162,12 +161,12 @@ export async function ClaimList({
                             ? "Xét duyệt phản hồi / yêu cầu"
                             : "Xem hoặc hủy yêu cầu"
                           : isApproved
-                          ? !isFound && !claim.ownership_verified_at
-                            ? "Xác minh chủ đồ"
-                            : "Thống nhất bàn giao"
+                          ? !hasChat
+                            ? "Xem xác nhận món đồ"
+                            : "Nhắn tin và hẹn bàn giao"
                           : "Xem kết quả"}
                       </span>
-                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                      <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
                     </Link>
                   </Button>
                 </div>
@@ -186,7 +185,7 @@ export async function ClaimList({
               <FileSearch className="size-8" />
             )}
           </div>
-          <h3 className="mt-5 text-xl font-bold text-foreground">
+          <h3 className="mt-5 text-base font-semibold text-foreground">
             {incoming
               ? "Chưa có phản hồi hoặc yêu cầu nào gửi đến"
               : "Bạn chưa gửi yêu cầu hoặc phản hồi nào"}

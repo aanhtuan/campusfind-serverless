@@ -70,7 +70,7 @@ export function WorkflowButton({
           role="status"
           className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-primary"
         >
-          <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+          <CheckCircle2 className="size-3.5 text-success shrink-0" />
           <span>{operation.message}</span>
         </p>
       )}
