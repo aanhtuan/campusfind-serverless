@@ -7,6 +7,8 @@ import { reportId } from "@/features/reports/validation";
 import { ReportShell } from "@/features/reports/report-ui";
 import { ClaimForm } from "@/features/workflow/claim-form";
 import { Button } from "@/components/ui/button";
+import { AccountNotice } from "@/features/moderation/account-notice";
+import { getAccountModerationNotice } from "@/features/moderation/account";
 
 export const dynamic = "force-dynamic";
 
@@ -23,18 +25,19 @@ export default async function Page({
     .from("items")
     .select("id,title,type,status,reporter_id")
     .eq("id", id!)
+    .is("moderation_hidden_at", null)
     .maybeSingle();
 
   if (error) throw new Error("Item could not be loaded.");
   if (!item) notFound();
 
-  const { data: existing, error: claimsError } = await client
+  const [{ data: existing, error: claimsError }, notice] = await Promise.all([client
     .from("claims")
     .select("id")
     .eq("item_id", id!)
     .eq("claimant_id", user.id)
     .in("status", ["PENDING", "APPROVED"])
-    .maybeSingle();
+    .maybeSingle(), getAccountModerationNotice(client)]);
 
   if (claimsError) throw new Error("Claims could not be loaded.");
   const eligible = item.status === "OPEN" && item.reporter_id !== user.id;
@@ -81,6 +84,8 @@ export default async function Page({
             </div>
           </div>
         </div>
+      ) : eligible && notice?.limited_until ? (
+        <AccountNotice notice={notice} restrictionOnly />
       ) : eligible ? (
         <ClaimForm itemId={item.id} lost={item.type === "LOST"} />
       ) : (

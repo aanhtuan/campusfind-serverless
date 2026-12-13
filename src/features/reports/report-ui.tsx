@@ -50,6 +50,7 @@ export function ReportCard({ report, labels, viewerId }: { report: ItemReport; l
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <TypeBadge type={report.type} />
         <StatusBadge status={report.status} />
+        {report.moderation_hidden_at && <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-950">Tin đang ẩn</span>}
       </div>
 
       {/* Title */}
