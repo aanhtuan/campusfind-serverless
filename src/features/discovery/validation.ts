@@ -4,12 +4,13 @@ const text = (max: number) => z.string().max(max).refine(value => !/[\u0000-\u00
 // PostgREST treats * as a LIKE wildcard alias. Reject it rather than silently
 // widening a literal contains search; %, _ and backslash are escaped below.
 const searchText = (max: number) => text(max).refine(value => !value.includes("*"), "Use words rather than * wildcards.");
+export const DISCOVERY_MAX_PAGE = 10000;
 export const discoveryFiltersSchema = z.object({
   q: searchText(120).default(""),
   type: z.enum(["", "LOST", "FOUND"]).default(""),
   category: text(80).default(""),
   location: searchText(200).default(""),
-  page: z.coerce.number().int().min(1).max(10000).default(1),
+  page: z.coerce.number().int().min(1).max(DISCOVERY_MAX_PAGE).default(1),
 });
 export type DiscoveryFilters = z.infer<typeof discoveryFiltersSchema>;
 export type SearchParameters = Record<string, string | string[] | undefined>;

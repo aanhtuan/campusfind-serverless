@@ -3,8 +3,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   FileSearch,
   Inbox,
@@ -16,11 +14,12 @@ import { createClient } from "@/lib/supabase/server";
 import { pageNumber } from "@/features/reports/validation";
 import { ReportShell } from "@/features/reports/report-ui";
 import { Button } from "@/components/ui/button";
+import { ListPagination, UnavailableListPage } from "@/components/ui/list-pagination";
 import { TypeBadge, WorkflowBadge } from "@/components/ui/badge";
 import { loadActorLabels } from "@/features/identity/actors";
 import { ClaimActors } from "@/features/identity/actor-summary";
 import { workflowStatusLabel } from "./labels";
-import { listClaims } from "./services";
+import { CLAIM_PAGE_SIZE, listClaims } from "./services";
 
 export async function ClaimList({
   incoming,
@@ -30,10 +29,11 @@ export async function ClaimList({
   rawPage: string | string[] | undefined;
 }) {
   const path = incoming ? "/incoming-claims" : "/my-claims";
-  const user = await requireUser(path);
   const page = pageNumber(rawPage);
+  const hrefFor = (number: number) => number === 1 ? path : `${path}?page=${number}`;
+  const user = await requireUser(hrefFor(page));
   const client = await createClient();
-  const { claims, hasNext } = await listClaims(client, user.id, incoming, page);
+  const { claims, total } = await listClaims(client, user.id, incoming, page);
   const labels = await loadActorLabels(
     client,
     [],
@@ -76,10 +76,10 @@ export async function ClaimList({
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        {(page === 1 || claims.length > 0) && <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <Sparkles className="size-3.5 text-amber-500" />
-          <span>{claims.length} mục ở trang {page}</span>
-        </div>
+          <span>{total.toLocaleString("vi-VN")} mục</span>
+        </div>}
       </div>
 
       {/* Main Grid or Empty State */}
@@ -175,6 +175,8 @@ export async function ClaimList({
             );
           })}
         </div>
+      ) : page > 1 ? (
+        <UnavailableListPage firstPage={path} />
       ) : (
         <div className="rounded-2xl border border-dashed border-border/80 bg-card px-6 py-16 text-center">
           <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-secondary text-primary shadow-2xs">
@@ -185,9 +187,7 @@ export async function ClaimList({
             )}
           </div>
           <h3 className="mt-5 text-xl font-bold text-foreground">
-            {page > 1
-              ? "Không có yêu cầu nào ở trang này"
-              : incoming
+            {incoming
               ? "Chưa có phản hồi hoặc yêu cầu nào gửi đến"
               : "Bạn chưa gửi yêu cầu hoặc phản hồi nào"}
           </h3>
@@ -198,53 +198,18 @@ export async function ClaimList({
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {page > 1 ? (
-              <Button asChild variant="outline">
-                <Link href={path}>Quay về trang 1</Link>
-              </Button>
-            ) : (
-              <Button asChild>
-                <Link href="/items" className="gap-2">
-                  <FileSearch className="size-4" />
-                  <span>Duyệt bảng tin đồ thất lạc</span>
-                </Link>
-              </Button>
-            )}
+            <Button asChild>
+              <Link href="/items" className="gap-2">
+                <FileSearch className="size-4" />
+                <span>Duyệt bảng tin đồ thất lạc</span>
+              </Link>
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Pagination Controls */}
-      <nav
-        aria-label="Phân trang yêu cầu và phản hồi"
-        className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4"
-      >
-        {page > 1 ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`${path}?page=${page - 1}`} className="gap-1.5">
-              <ChevronLeft className="size-4" />
-              <span>Trang trước</span>
-            </Link>
-          </Button>
-        ) : (
-          <div />
-        )}
-
-        <span className="text-xs font-semibold text-muted-foreground">
-          Trang {page}
-        </span>
-
-        {hasNext ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`${path}?page=${page + 1}`} className="gap-1.5">
-              <span>Trang sau</span>
-              <ChevronRight className="size-4" />
-            </Link>
-          </Button>
-        ) : (
-          <div />
-        )}
-      </nav>
+      {claims.length > 0 && <ListPagination page={page} total={total} pageSize={CLAIM_PAGE_SIZE}
+        label="Phân trang yêu cầu và phản hồi" hrefFor={hrefFor} />}
     </ReportShell>
   );
 }

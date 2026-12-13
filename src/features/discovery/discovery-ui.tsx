@@ -4,7 +4,6 @@ import type { ActorLabels } from "@/features/identity/actors";
 import Link from "next/link";
 import {
   ArrowRight,
-  ChevronLeft,
   ChevronRight,
   Filter,
   MapPin,
@@ -16,13 +15,14 @@ import {
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ListPagination, UnavailableListPage } from "@/components/ui/list-pagination";
 import { categories } from "@/features/reports/validation";
 import { categoryLabel } from "@/features/reports/category-labels";
 import { TypeBadge, StatusBadge } from "@/components/ui/badge";
 import { CampusHeader } from "@/components/layout/campus-header";
 import { CampusFooter } from "@/components/layout/campus-footer";
-import type { DiscoveryItem, DiscoverySummary } from "./services";
-import { discoveryUrl, type DiscoveryFilters } from "./validation";
+import { DISCOVERY_PAGE_SIZE, type DiscoveryItem, type DiscoverySummary } from "./services";
+import { DISCOVERY_MAX_PAGE, discoveryUrl, type DiscoveryFilters } from "./validation";
 import { DiscoveryFeed, DiscoveryThumbnail } from "./discovery-thumbnails";
 
 export function DiscoveryShell({
@@ -102,7 +102,7 @@ export function DiscoveryCard({ item, labels, viewerId }: { item: DiscoverySumma
 export function DiscoveryResults({
   filters,
   items,
-  hasNext,
+  total,
   labels,
   viewerId,
 }: {
@@ -110,7 +110,7 @@ export function DiscoveryResults({
   viewerId?: string;
   filters: DiscoveryFilters;
   items: DiscoverySummary[];
-  hasNext: boolean;
+  total: number;
 }) {
   const filtered = Boolean(
     filters.q || filters.type || filters.category || filters.location
@@ -134,13 +134,11 @@ export function DiscoveryResults({
         <h2 id="results-heading" className="text-lg font-semibold tracking-tight text-foreground">
           {filtered ? "Kết quả tìm kiếm" : "Tin báo mới nhất"}
         </h2>
-        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        {(filters.page === 1 || items.length > 0) && <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span className="rounded-full bg-secondary px-2.5 py-0.5 text-primary font-semibold">
-            {items.length} tin trên trang
+            {total.toLocaleString("vi-VN")} tin báo
           </span>
-          <span>·</span>
-          <span>Trang {filters.page}</span>
-        </div>
+        </div>}
       </div>
 
       {/* Grid or Empty state */}
@@ -150,6 +148,8 @@ export function DiscoveryResults({
             <DiscoveryCard key={item.id} item={item} labels={labels?.get(`item:${item.id}`)} viewerId={viewerId} />
           ))}
         </DiscoveryFeed>
+      ) : filters.page > 1 ? (
+        <UnavailableListPage firstPage={discoveryUrl(filters)} />
       ) : (
         <div className="rounded-2xl border border-dashed border-border/80 bg-card px-6 py-16 text-center">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary">
@@ -158,8 +158,6 @@ export function DiscoveryResults({
           <h3 className="mt-5 text-xl font-bold text-foreground">
             {filtered
               ? "Không tìm thấy đồ vật phù hợp"
-              : filters.page > 1
-              ? "Không có báo cáo nào ở trang này"
               : "Hiện chưa có tin báo nào"}
           </h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground leading-relaxed">
@@ -169,16 +167,10 @@ export function DiscoveryResults({
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {filtered ? (
+            {filtered && (
               <Button asChild variant="outline">
                 <Link href="/items">Xóa bộ lọc &amp; xem tất cả</Link>
               </Button>
-            ) : (
-              filters.page > 1 && (
-                <Button asChild variant="outline">
-                  <Link href="/items">Quay về trang đầu</Link>
-                </Button>
-              )
             )}
             <Button asChild>
               <Link href="/items/new" className="gap-2">
@@ -190,37 +182,9 @@ export function DiscoveryResults({
         </div>
       )}
 
-      {/* Pagination */}
-      <nav
-        aria-label="Phân trang danh sách"
-        className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4"
-      >
-        {filters.page > 1 ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={discoveryUrl(filters, filters.page - 1)} className="gap-1.5">
-              <ChevronLeft className="size-4" />
-              <span>Trang trước</span>
-            </Link>
-          </Button>
-        ) : (
-          <div />
-        )}
-
-        <span className="text-xs font-semibold text-muted-foreground">
-          Trang {filters.page}
-        </span>
-
-        {hasNext ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={discoveryUrl(filters, filters.page + 1)} className="gap-1.5">
-              <span>Trang sau</span>
-              <ChevronRight className="size-4" />
-            </Link>
-          </Button>
-        ) : (
-          <div />
-        )}
-      </nav>
+      {items.length > 0 && <ListPagination page={filters.page} total={total} pageSize={DISCOVERY_PAGE_SIZE}
+        maxPage={DISCOVERY_MAX_PAGE} label="Phân trang bảng tin" unit="tin báo"
+        hrefFor={(page) => discoveryUrl(filters, page)} />}
     </section>
   );
 }

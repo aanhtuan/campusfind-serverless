@@ -45,24 +45,32 @@ test('operational issue accepts structured categories only, not private narrativ
 });
 const { runWorkflow, listClaims, getClaim, claimCoordination } = require('../src/features/workflow/services.ts');
 const { createClient } = require('@supabase/supabase-js');
-function queryFixture(response = [], status = 200) {
+function queryFixture(response = [], status = 200, contentRange) {
   const calls = [];
   const client = createClient('http://127.0.0.1:9999', 'sb_publishable_offline_fixture', { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: async (input, options) => {
     calls.push({ url: new URL(String(input)), options });
-    return new Response(JSON.stringify(response), { status, headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify(response), { status, headers: {
+      'content-type': 'application/json', ...(contentRange ? { 'content-range': contentRange } : {}),
+    } });
   } } });
   return { client, calls };
 }
 test('My claims and Incoming claims constrain verified participant and bounded pagination', async () => {
   for (const incoming of [false, true]) {
-    const { client, calls } = queryFixture(Array(21).fill({ id: ID }));
+    const { client, calls } = queryFixture(Array(20).fill({ id: ID }), 206, '20-39/43');
     const result = await listClaims(client, ID, incoming, 2);
     const parameters = calls[0].url.searchParams;
     assert.equal(parameters.get(incoming ? 'items.reporter_id' : 'claimant_id'), 'eq.' + ID);
-    assert.equal(parameters.get('offset'), '20'); assert.equal(parameters.get('limit'), '21');
+    assert.equal(parameters.get('offset'), '20'); assert.equal(parameters.get('limit'), '20');
     assert.equal(parameters.get('order'), 'created_at.desc,id.desc');
-    assert.equal(result.claims.length, 20); assert.equal(result.hasNext, true);
+    assert.equal(calls[0].options.headers.get('prefer'), 'count=exact');
+    assert.equal(result.claims.length, 20); assert.equal(result.total, 43);
   }
+});
+test('an out-of-range claim page can recover without masking general query failures', async () => {
+  const { client } = queryFixture({ code: 'PGRST103', message: 'Range not satisfiable' }, 416);
+  assert.deepEqual(await listClaims(client, ID, true, 3), { claims: [], total: 0 });
+  await assert.rejects(listClaims(client, ID, true, 1), /could not be loaded/);
 });
 test('claim detail rejects invalid UUID without transport, treats hidden claims as absent', async () => {
   const { client, calls } = queryFixture();

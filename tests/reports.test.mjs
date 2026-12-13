@@ -20,12 +20,12 @@ const FILE = '44444444-4444-4444-8444-444444444444';
 const fields = { title: ' Black backpack ', description: '', category: 'Bags', location: 'Library', event_date: '2026-10-31' };
 const photo = { id: FILE, item_id: ID, image_slot: 1, storage_path: photoPath(A, ID, FILE, 'jpg') };
 
-function clientFixture({ data = { id: ID }, error = null, user = { id: A } } = {}) {
+function clientFixture({ data = { id: ID }, error = null, count = null, user = { id: A } } = {}) {
   const calls = [];
   const builder = {};
   for (const method of ['select','insert','update','delete','eq','order','range']) builder[method] = (...args) => { calls.push([method,...args]); return builder; };
   builder.single = builder.maybeSingle = async () => ({ data, error });
-  builder.then = (resolve, reject) => Promise.resolve({ data,error }).then(resolve,reject);
+  builder.then = (resolve, reject) => Promise.resolve({ data,error,count }).then(resolve,reject);
   const client = {
     auth: { getUser: async () => ({ data: { user }, error: null }) },
     from: table => { calls.push(['from',table]); return builder; },
@@ -77,11 +77,13 @@ test('edit filters verified owner and handles zero affected rows as failure', as
   assert.ok(calls.some(call=>call[0]==='eq'&&call[1]==='reporter_id'&&call[2]===A));
   assert.deepEqual(Object.keys(calls.find(call=>call[0]==='update')[1]).sort(),Object.keys(fields).sort());
 });
-test('owner listing fetches a bounded next-page sentinel in newest-first order', async () => {
-  const {client,calls}=clientFixture({data:Array.from({length:21},(_,i)=>({id:i}))});
+test('owner listing counts only the owner’s reports and fetches a bounded last page', async () => {
+  const {client,calls}=clientFixture({data:[{id:ID}],count:21});
   const result=await ownReports(client,A,2);
-  assert.equal(result.reports.length,20);assert.equal(result.hasNext,true);
-  assert.deepEqual(calls.find(call=>call[0]==='range'),['range',20,40]);
+  assert.equal(result.reports.length,1);assert.equal(result.total,21);
+  assert.deepEqual(calls.find(call=>call[0]==='select')[2],{count:'exact'});
+  assert.deepEqual(calls.find(call=>call[0]==='eq'),['eq','reporter_id',A]);
+  assert.deepEqual(calls.find(call=>call[0]==='range'),['range',20,39]);
   assert.deepEqual(calls.filter(call=>call[0]==='order').map(call=>call[1]),['created_at','id']);
 });
 test('pagination input rejects malformed, excessive and repeated values', () => {
