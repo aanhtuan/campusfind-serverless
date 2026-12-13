@@ -13,11 +13,11 @@ const { createPhotoAccess } = require('../src/features/discovery/photo-access.ts
 const ID='33333333-3333-4333-8333-333333333333';
 const item={id:ID,type:'FOUND',title:'Wallet',category:'Accessories',location:'Library',event_date:'2026-10-31',status:'OPEN'};
 const photo={id:'44444444-4444-4444-8444-444444444444',item_id:ID,image_slot:1,storage_path:'offline-owner/offline-item/offline-photo.png'};
-function fixture(data=[],status=200) {
+function fixture(data=[],status=200,total=Array.isArray(data)?data.length:undefined) {
   const requests=[];
   const client=createClient('https://offline.example','sb_publishable_offline_fixture',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:async(input,init)=>{
-    requests.push({url:new URL(typeof input==='string'?input:input.url??String(input)),method:init?.method??'GET'});
-    return new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
+    requests.push({url:new URL(typeof input==='string'?input:input.url??String(input)),method:init?.method??'GET',prefer:init?.headers?.get('prefer')});
+    return new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json',...(total===undefined?{}:{'content-range':`*/${total}`})}});
   }}});
   return {client,requests};
 }
@@ -51,7 +51,7 @@ test('LIKE metacharacters are escaped as literal percent/underscore/backslash',(
 });
 test('public listing requests only allowlisted fields and active statuses',async()=>{
   const {client,requests}=fixture([item]);const result=await listDiscovery(client,emptyFilters);const url=requests[0].url;
-  assert.equal(url.pathname,'/rest/v1/items');assert.equal(url.searchParams.get('select'),summaryFields);assert.equal(url.searchParams.get('status'),'in.(OPEN,IN_PROGRESS)');assert.deepEqual(result.items,[item]);assert.equal(result.hasNext,false);
+  assert.equal(url.pathname,'/rest/v1/items');assert.equal(url.searchParams.get('select'),summaryFields);assert.equal(url.searchParams.get('status'),'in.(OPEN,IN_PROGRESS)');assert.deepEqual(result.items,[item]);assert.equal(result.total,1);
   assert.equal(requests[0].method,'GET');assert.doesNotMatch(summaryFields,/reporter_id|email|profiles|claims|storage_path|\*/);
 });
 test('keyword search uses a scalar case-insensitive title filter',async()=>{
@@ -74,12 +74,13 @@ test('special search punctuation cannot add filter operators or widen wildcard m
   const text='wallet),status.eq.CLOSED,or=(title.eq.x) %_\\"';const {client,requests}=fixture();await listDiscovery(client,filters({q:text,type:'FOUND'}));const p=requests[0].url.searchParams;
   assert.equal(p.get('title'),'ilike.%'+escapeLike(text)+'%');assert.equal(p.get('status'),'in.(OPEN,IN_PROGRESS)');assert.equal(p.get('type'),'eq.FOUND');assert.equal(p.has('or'),false);
 });
-test('pagination uses 12 rows plus one next-page sentinel and stable ordering',async()=>{
-  const {client,requests}=fixture(Array.from({length:13},(_,n)=>({...item,id:String(n)})));const result=await listDiscovery(client,filters({page:2}));const p=requests[0].url.searchParams;
-  assert.equal(p.get('offset'),'12');assert.equal(p.get('limit'),'13');assert.equal(p.get('order'),'created_at.desc,id.desc');assert.equal(result.items.length,12);assert.equal(result.hasNext,true);
+test('pagination selects 12 rows in stable order and counts the filtered result set',async()=>{
+  const {client,requests}=fixture(Array.from({length:12},(_,n)=>({...item,id:String(n)})),206,28);const result=await listDiscovery(client,filters({q:'wallet',page:2}));const p=requests[0].url.searchParams;
+  assert.equal(p.get('offset'),'12');assert.equal(p.get('limit'),'12');assert.equal(p.get('order'),'created_at.desc,id.desc');assert.equal(p.get('title'),'ilike.%wallet%');
+  assert.equal(requests[0].prefer,'count=exact');assert.equal(result.items.length,12);assert.equal(result.total,28);
 });
-test('empty results and exactly one full page do not invent a next page',async()=>{
-  for(const rows of [[],Array(12).fill(item)]){const {client}=fixture(rows);const result=await listDiscovery(client,emptyFilters);assert.equal(result.items.length,rows.length);assert.equal(result.hasNext,false);}
+test('empty results and exactly one full page return the correct total',async()=>{
+  for(const rows of [[],Array(12).fill(item)]){const {client}=fixture(rows);const result=await listDiscovery(client,emptyFilters);assert.equal(result.items.length,rows.length);assert.equal(result.total,rows.length);}
 });
 test('service validates bounds before making a network request',async()=>{
   const {client,requests}=fixture();await assert.rejects(listDiscovery(client,filters({page:10001})));assert.equal(requests.length,0);

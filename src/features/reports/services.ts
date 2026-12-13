@@ -23,11 +23,12 @@ export async function ownReport(client: SupabaseClient, userId: string, id: stri
 }
 export async function ownReports(client: SupabaseClient, userId: string, page: number) {
   const start = (page - 1) * PAGE_SIZE;
-  const { data, error } = await client.from("items").select(reportFields)
+  const { data, error, count } = await client.from("items").select(reportFields, { count: "exact" })
     .eq("reporter_id", userId).order("created_at", { ascending: false }).order("id", { ascending: false })
-    .range(start, start + PAGE_SIZE);
-  if (error) throw new Error("Your reports could not be loaded. Please retry.");
-  return { reports: (data ?? []).slice(0, PAGE_SIZE) as ItemReport[], hasNext: (data?.length ?? 0) > PAGE_SIZE };
+    .range(start, start + PAGE_SIZE - 1);
+  if (page > 1 && error?.code === "PGRST103") return { reports: [], total: 0 };
+  if (error || count === null) throw new Error("Your reports could not be loaded. Please retry.");
+  return { reports: data as ItemReport[], total: count };
 }
 export async function updateReport(client: SupabaseClient, id: string, input: unknown) {
   reportId.parse(id);

@@ -12,7 +12,7 @@ export type DiscoveryItem = DiscoverySummary & Pick<ItemReport, "description" | 
 
 export async function listDiscovery(client: SupabaseClient, input: DiscoveryFilters) {
   const filters = discoveryFiltersSchema.parse(input);
-  let query = client.from("items").select(summaryFields).in("status", ["OPEN", "IN_PROGRESS"]);
+  let query = client.from("items").select(summaryFields, { count: "exact" }).in("status", ["OPEN", "IN_PROGRESS"]);
   // Direct scalar filters are URL-encoded by the SDK. Never interpolate input
   // into a raw PostgREST .or() expression. Wildcards are literal user text.
   if (filters.q) query = query.ilike("title", `%${escapeLike(filters.q)}%`);
@@ -20,9 +20,11 @@ export async function listDiscovery(client: SupabaseClient, input: DiscoveryFilt
   if (filters.category) query = query.eq("category", filters.category);
   if (filters.location) query = query.ilike("location", `%${escapeLike(filters.location)}%`);
   const start = (filters.page - 1) * DISCOVERY_PAGE_SIZE;
-  const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(start, start + DISCOVERY_PAGE_SIZE);
-  if (error) throw new Error("Items could not be loaded. Please try again.");
-  return { items: (data ?? []).slice(0, DISCOVERY_PAGE_SIZE) as DiscoverySummary[], hasNext: (data?.length ?? 0) > DISCOVERY_PAGE_SIZE };
+  const { data, error, count } = await query.order("created_at", { ascending: false })
+    .order("id", { ascending: false }).range(start, start + DISCOVERY_PAGE_SIZE - 1);
+  if (filters.page > 1 && error?.code === "PGRST103") return { items: [], total: 0 };
+  if (error || count === null) throw new Error("Items could not be loaded. Please try again.");
+  return { items: data as DiscoverySummary[], total: count };
 }
 export async function discoveryItem(client: SupabaseClient, id: string): Promise<DiscoveryItem | null> {
   if (!reportId.safeParse(id).success) return null;

@@ -5,6 +5,7 @@ import { reportId } from "../reports/validation";
 export { campusLocations, issueCategories } from "../../../supabase/functions/_shared/validation";
 export const claimFields = "id,item_id,claimant_id,proof_text,owner_proof_text,owner_proof_submitted_at,ownership_verified_at,status,created_at,updated_at";
 const withItem = `${claimFields},items!inner(id,reporter_id,type,title,category,location,event_date,description,status,created_at,updated_at)`;
+export const CLAIM_PAGE_SIZE = 20;
 export async function runWorkflow(client: SupabaseClient, input: WorkflowRequest) {
   const request = parseWorkflowRequest(input);
   const { data: identity, error: authError } = await client.auth.getUser();
@@ -14,11 +15,14 @@ export async function runWorkflow(client: SupabaseClient, input: WorkflowRequest
   return data.id as string;
 }
 export async function listClaims(client: SupabaseClient, userId: string, incoming: boolean, page: number) {
-  let query = client.from("claims").select(withItem);
+  const start = (page - 1) * CLAIM_PAGE_SIZE;
+  let query = client.from("claims").select(withItem, { count: "exact" });
   query = incoming ? query.eq("items.reporter_id", userId) : query.eq("claimant_id", userId);
-  const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).range((page - 1) * 20, page * 20);
-  if (error) throw new Error("Claims could not be loaded. Please retry.");
-  return { claims: (data ?? []).slice(0, 20) as unknown as ClaimWithItem[], hasNext: (data?.length ?? 0) > 20 };
+  const { data, error, count } = await query.order("created_at", { ascending: false })
+    .order("id", { ascending: false }).range(start, start + CLAIM_PAGE_SIZE - 1);
+  if (page > 1 && error?.code === "PGRST103") return { claims: [], total: 0 };
+  if (error || count === null) throw new Error("Claims could not be loaded. Please retry.");
+  return { claims: data as unknown as ClaimWithItem[], total: count };
 }
 export async function getClaim(client: SupabaseClient, id: string) {
   if (!reportId.safeParse(id).success) return null;
