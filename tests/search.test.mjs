@@ -8,7 +8,7 @@ const ts = require('typescript');
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename,'utf8'), { compilerOptions: { module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true } }).outputText,filename);
 const { createClient } = require('@supabase/supabase-js');
 const { parseDiscoveryFilters, discoveryFiltersSchema, discoveryUrl, escapeLike, emptyFilters } = require('../src/features/discovery/validation.ts');
-const { listDiscovery, discoveryItem, visiblePhotos, visiblePreviewPhotos, summaryFields, detailFields } = require('../src/features/discovery/services.ts');
+const { countVisibleReports, listDiscovery, discoveryItem, visiblePhotos, visiblePreviewPhotos, summaryFields, detailFields } = require('../src/features/discovery/services.ts');
 const { createPhotoAccess } = require('../src/features/discovery/photo-access.ts');
 const ID='33333333-3333-4333-8333-333333333333';
 const item={id:ID,type:'FOUND',title:'Wallet',category:'Accessories',location:'Library',event_date:'2026-10-31',status:'OPEN'};
@@ -54,6 +54,23 @@ test('public listing requests only allowlisted fields and active statuses',async
   assert.equal(url.pathname,'/rest/v1/items');assert.equal(url.searchParams.get('select'),summaryFields);assert.equal(url.searchParams.get('status'),'in.(OPEN,IN_PROGRESS)');assert.deepEqual(result.items,[item]);assert.equal(result.total,1);
   assert.equal(url.searchParams.get('moderation_hidden_at'),'is.null');
   assert.equal(requests[0].method,'GET');assert.doesNotMatch(summaryFields,/reporter_id|email|profiles|claims|storage_path|\*/);
+});
+test('overview counts use the public visibility scope and never download report rows',async()=>{
+  const {client,requests}=fixture([],200,3);
+  assert.equal(await countVisibleReports(client,'FOUND'),3);
+  assert.equal(await countVisibleReports(client,'IN_PROGRESS'),3);
+  for(const request of requests){
+    const p=request.url.searchParams;
+    assert.equal(request.method,'HEAD');
+    assert.equal(request.prefer,'count=exact');
+    assert.equal(p.get('select'),'id');
+    assert.equal(p.get('moderation_hidden_at'),'is.null');
+    assert.equal(p.get('status'),'in.(OPEN,IN_PROGRESS)');
+  }
+  assert.equal(requests[0].url.searchParams.get('type'),'eq.FOUND');
+  assert.ok(requests[1].url.searchParams.getAll('status').includes('eq.IN_PROGRESS'));
+  assert.equal(await countVisibleReports(fixture().client,'LOST'),0);
+  assert.equal(await countVisibleReports(fixture({message:'unavailable'},503).client,'LOST'),null);
 });
 test('keyword search uses a scalar case-insensitive title filter',async()=>{
   const {client,requests}=fixture();await listDiscovery(client,filters({q:'WaLLeT'}));assert.equal(requests[0].url.searchParams.get('title'),'ilike.%WaLLeT%');

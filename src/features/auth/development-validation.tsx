@@ -35,7 +35,7 @@ export function DevelopmentValidation() {
       const refreshedUser = await createAuthService(client).getCurrentUser();
       record("Explicit refresh", !refresh.error && refreshedUser?.id === user.id, "Actual refresh request and verified getUser; not a naturally expired-session test.");
       const responses = await Promise.all(Array.from({ length: 4 }, () => fetch("/dashboard", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(15000) })));
-      const valid = await Promise.all(responses.map(async response => response.ok && new URL(response.url).pathname === "/dashboard" && /(?:^|,)\s*no-store(?:,|$)/.test(response.headers.get("cache-control") ?? "") && (await response.text()).includes("Xin chào,")));
+      const valid = await Promise.all(responses.map(async response => response.ok && new URL(response.url).pathname === "/dashboard" && /(?:^|,)\s*no-store(?:,|$)/.test(response.headers.get("cache-control") ?? "") && (await response.text()).includes('id="dashboard-title"')));
       record("Concurrent authenticated requests", valid.every(Boolean), "Four real cookie-authenticated requests returned Dashboard with no-store; not concurrent forced-expiry refresh.");
     } catch { record("Validation completion", false, "Unable to complete checks; no provider errors or credentials are displayed."); }
     finally { setResults(checks); busy.current = false; setPending(false); }
@@ -52,7 +52,7 @@ export function DevelopmentValidation() {
         Promise.all(Array.from({ length: 4 }, () => fetch("/dashboard", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(15000) }))),
       ]);
       const after = await createAuthService(client).getCurrentUser();
-      const valid = await Promise.all(responses.map(async response => response.ok && new URL(response.url).pathname === "/dashboard" && /(?:^|,)\s*no-store(?:,|$)/.test(response.headers.get("cache-control") ?? "") && (await response.text()).includes("Xin chào,")));
+      const valid = await Promise.all(responses.map(async response => response.ok && new URL(response.url).pathname === "/dashboard" && /(?:^|,)\s*no-store(?:,|$)/.test(response.headers.get("cache-control") ?? "") && (await response.text()).includes('id="dashboard-title"')));
       const pass = !refresh.error && after?.id === before.id && valid.every(Boolean);
       setResults([{ name: "Requests during explicit renewal", status: pass ? "PASS" : "FAIL", detail: "Four Dashboard requests were launched concurrently with refreshSession; all must return no-store and preserve verified identity. Tokens were initially valid. This does not prove concurrent expired-token refresh." }]);
     } catch { setResults([{ name: "Requests during explicit renewal", status: "FAIL", detail: "Unable to complete checks; no provider errors or credentials are recorded." }]); }

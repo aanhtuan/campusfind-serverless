@@ -1,15 +1,47 @@
 import Link from "next/link";
-import { Route } from "lucide-react";
+import { CampusBrand } from "./campus-brand";
+
+const footerGroups = [
+  {
+    title: "Tin báo",
+    links: [
+      { href: "/items", label: "Bảng tin tìm đồ" },
+      { href: "/items/new", label: "Đăng tin mới" },
+      { href: "/my-reports", label: "Tin báo của tôi" },
+    ],
+  },
+  {
+    title: "Tài khoản & hỗ trợ",
+    links: [
+      { href: "/dashboard", label: "Tổng quan" },
+      { href: "/my-claims", label: "Yêu cầu & phản hồi" },
+      { href: "/#how-it-works", label: "Hướng dẫn sử dụng" },
+    ],
+  },
+];
 
 export function CampusFooter() {
   return (
     <footer className="campus-footer">
       <div className="page-width footer-main">
-        <div><Link href="/" className="campus-brand"><span className="brand-mark"><Route aria-hidden="true" className="size-5" /></span>CampusFind<span className="text-primary">.</span></Link><p>Tra cứu và đăng tin đồ thất lạc trong trường.<br />Xác minh thông tin và hẹn bàn giao giữa hai bên.</p></div>
-        <div><h2>Tin báo</h2><ul><li><Link href="/items">Bảng tin tìm đồ</Link></li><li><Link href="/items/new">Đăng tin báo mới</Link></li><li><Link href="/my-reports">Tin báo của tôi</Link></li></ul></div>
-        <div><h2>Tài khoản & hỗ trợ</h2><ul><li><Link href="/dashboard">Tổng quan tài khoản</Link></li><li><Link href="/my-claims">Yêu cầu & phản hồi</Link></li><li><Link href="/#how-it-works">Hướng dẫn sử dụng</Link></li></ul></div>
+        <div className="footer-identity">
+          <CampusBrand />
+          <p>Tìm và trả đồ thất lạc trong trường.</p>
+          <small>© {new Date().getFullYear()} CampusFind</small>
+        </div>
+        <nav className="footer-nav" aria-label="Điều hướng chân trang">
+          {footerGroups.map(({ title, links }) => (
+            <div key={title}>
+              <h2>{title}</h2>
+              <ul>
+                {links.map(({ href, label }) => (
+                  <li key={href}><Link href={href}>{label}</Link></li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
       </div>
-      <div className="page-width footer-bottom"><p>© {new Date().getFullYear()} CampusFind</p><p>Tìm đồ thất lạc trong trường</p></div>
     </footer>
   );
 }

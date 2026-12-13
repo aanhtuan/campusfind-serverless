@@ -3,7 +3,7 @@ import { parseWorkflowRequest, type WorkflowRequest } from "../../../supabase/fu
 import type { ClaimWithItem, Handover, Contact, WorkflowIssue } from "./types";
 import { reportId } from "../reports/validation";
 export { campusLocations, issueCategories } from "../../../supabase/functions/_shared/validation";
-export const claimFields = "id,item_id,claimant_id,proof_text,owner_proof_text,owner_proof_submitted_at,ownership_verified_at,status,created_at,updated_at";
+export const claimFields = "id,item_id,claimant_id,proof_text,owner_proof_text,owner_proof_submitted_at,ownership_verified_at,owner_confirmed_at,status,created_at,updated_at";
 const withItem = `${claimFields},items!inner(id,reporter_id,type,title,category,location,event_date,description,status,created_at,updated_at)`;
 export const CLAIM_PAGE_SIZE = 20;
 export async function runWorkflow(client: SupabaseClient, input: WorkflowRequest) {

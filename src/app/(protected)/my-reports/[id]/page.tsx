@@ -43,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </Link>
       </div>
 
-      {report.moderation_hidden_at && <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+      {report.moderation_hidden_at && <p className="mb-4 rounded-xl border border-warning-border bg-warning-light p-4 text-sm text-warning">
         Quản trị viên đã ẩn tin này khỏi bảng tin. Bạn vẫn xem và chỉnh sửa được tin tại đây. Các cuộc bàn giao đã mở vẫn tiếp tục.
       </p>}
       <article className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8">
@@ -57,7 +57,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </div>
 
         {/* Title */}
-        <h2 className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">
+        <h2 className="mt-4 text-lg font-semibold text-foreground [overflow-wrap:anywhere]">
           {report.title}
         </h2>
 
@@ -74,14 +74,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
           <div>
             <dt className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
-              <MapPin className="size-3 text-amber-700" />
+              <MapPin className="size-3 text-warning" />
               <span>Khu vực trên campus</span>
             </dt>
             <dd className="mt-1 font-bold text-foreground break-words">{report.location}</dd>
           </div>
           <div>
             <dt className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
-              <Calendar className="size-3 text-emerald-700" />
+              <Calendar className="size-3 text-success" />
               <span>{isLost ? "Ngày làm mất" : "Ngày nhặt được"}</span>
             </dt>
             <dd className="mt-1 font-bold text-foreground">

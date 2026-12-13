@@ -4,6 +4,7 @@ export const actionFields = {
   submit_found_response: ["item_id", "proof_text", "request_id"],
   submit_owner_proof: ["claim_id", "proof_text"],
   verify_owner: ["claim_id", "decision"],
+  confirm_claim_owner: ["claim_id"],
   withdraw_match: ["claim_id"],
   submit_claim: ["item_id", "proof_text", "request_id"],
   cancel_claim: ["claim_id"],

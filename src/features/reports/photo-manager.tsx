@@ -121,7 +121,7 @@ export function PhotoManager({ itemId, ownerId, photos }: { itemId: string; owne
       )}
 
       {pending.length > 0 && (
-        <div role="alert" className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 text-xs">
+        <div role="alert" className="mt-5 rounded-2xl border border-warning-border bg-warning-light p-4 text-warning text-xs">
           <p className="font-semibold">Xác nhận các tác vụ này trước khi thêm ảnh. Nếu phiên trước bị gián đoạn, bạn có thể tìm lại các tệp tải lên chưa hoàn tất.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {pending.map((operation, index) => (
@@ -152,7 +152,7 @@ export function PhotoManager({ itemId, ownerId, photos }: { itemId: string; owne
             multiple
             disabled={busy || pending.length > 0}
             aria-describedby="photo-file-help"
-            className="block min-h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary hover:file:bg-primary hover:file:text-white transition-colors"
+            className="block min-h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary hover:file:bg-primary hover:file:text-primary-foreground transition-colors"
             onChange={(event) => {
               setSelection(Array.from(event.target.files ?? []));
               setMessage("");

@@ -2,6 +2,7 @@ import type { ItemReport } from "@/features/reports/types";
 export type Claim = {
   id: string; item_id: string; claimant_id: string; proof_text: string;
   owner_proof_text: string | null; owner_proof_submitted_at: string | null; ownership_verified_at: string | null;
+  owner_confirmed_at: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
   created_at: string; updated_at: string;
 };

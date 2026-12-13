@@ -6,7 +6,7 @@ import type { AccountModerationNotice } from "./account";
 export function AccountNotice({ notice, restrictionOnly = false }: { notice: AccountModerationNotice | null; restrictionOnly?: boolean }) {
   if (!notice || (!notice.limited_until && (restrictionOnly || !notice.warning))) return null;
   return (
-    <section aria-label="Thông báo về tài khoản" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 sm:p-5">
+    <section aria-label="Thông báo về tài khoản" className="space-y-3 rounded-xl border border-warning-border bg-warning-light p-4 text-sm text-warning sm:p-5">
       {notice.limited_until && (
         <div className="space-y-1.5">
           <h2 className="flex items-center gap-2 font-bold"><ShieldAlert aria-hidden="true" className="size-5" />Tài khoản đang bị hạn chế</h2>

@@ -1,72 +1,132 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Check, HandHeart, KeyRound, MapPin, Search, ShieldCheck, Wallet, BadgeCheck } from "lucide-react";
+import {
+  ArrowRight, ArrowUpRight, Backpack, Boxes, CreditCard, Handshake, Headphones,
+  KeyRound, MapPin, PackageCheck, PackageSearch, Search, ShieldCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CampusHeader } from "@/components/layout/campus-header";
+import { CampusHeader, CampusSearch } from "@/components/layout/campus-header";
 import { CampusFooter } from "@/components/layout/campus-footer";
+import { DiscoveryCard, DiscoveryTypeTabs } from "@/features/discovery/discovery-ui";
+import { FeedSidebar } from "@/features/discovery/feed-sidebar";
+import { discoveryContext } from "@/features/discovery/queries";
+import { countVisibleReports, listDiscovery } from "@/features/discovery/services";
+import { discoveryUrl, emptyFilters } from "@/features/discovery/validation";
 
 const categories = [
-  { label: "Thẻ & giấy tờ", value: "Documents" },
-  { label: "Đồ điện tử", value: "Electronics" },
-  { label: "Chìa khóa", value: "Keys" },
-  { label: "Ba lô & túi", value: "Bags" },
-];
-const steps = [
-  { title: "Tìm hoặc đăng tin", text: "Tra cứu món đồ theo từ khóa, danh mục và khu vực. Chưa có tin phù hợp? Hãy đăng tin của bạn." },
-  { title: "Xác minh riêng tư", text: "Trao đổi đặc điểm nhận dạng và bằng chứng sở hữu trong yêu cầu riêng, trước khi hẹn gặp." },
-  { title: "Hẹn gặp, nhận lại", text: "Thống nhất một nơi công cộng trong trường. Hai bên cùng xác nhận khi đã bàn giao xong." },
+  { label: "Thẻ & giấy tờ", value: "Documents", icon: CreditCard },
+  { label: "Đồ điện tử", value: "Electronics", icon: Headphones },
+  { label: "Chìa khóa", value: "Keys", icon: KeyRound },
+  { label: "Ba lô & túi", value: "Bags", icon: Backpack },
 ];
 
-export default function Home() {
+const steps = [
+  { title: "Tìm hoặc đăng tin", text: "Tra cứu theo tên món đồ, danh mục hoặc khu vực. Đăng tin nếu chưa thấy món đồ phù hợp." },
+  { title: "Xác minh riêng tư", text: "Đối chiếu các đặc điểm chỉ chủ đồ mới biết. Không gửi mật khẩu, mã OTP hoặc giấy tờ định danh." },
+  { title: "Hẹn gặp và bàn giao", text: "Chọn điểm hẹn công cộng trong trường. Hai bên cùng xác nhận sau khi đã trao nhận đồ." },
+];
+
+const metricDetails = [
+  { label: "Tin đang hiển thị", icon: Boxes, tone: "neutral" },
+  { label: "Đang bàn giao", icon: Handshake, tone: "neutral" },
+  { label: "Đồ nhặt được", icon: PackageCheck, tone: "found" },
+  { label: "Đồ bị mất", icon: PackageSearch, tone: "lost" },
+] as const;
+
+async function loadHomepage() {
+  const context = await discoveryContext().catch(() => null);
+  if (!context) return { authenticated: false, recent: null, handover: null, found: null, lost: null };
+  const { client, authenticated } = context;
+  const [recent, handover, found, lost] = await Promise.all([
+    listDiscovery(client, emptyFilters, 4).catch(() => null),
+    countVisibleReports(client, "IN_PROGRESS").catch(() => null),
+    countVisibleReports(client, "FOUND").catch(() => null),
+    countVisibleReports(client, "LOST").catch(() => null),
+  ]);
+  return { authenticated, recent, handover, found, lost };
+}
+
+export default async function Home() {
+  const { authenticated, recent, handover, found, lost } = await loadHomepage();
+  const metrics = [recent?.total ?? null, handover, found, lost];
+
   return (
     <div className="flex min-h-screen flex-col">
-      <CampusHeader />
-      <main id="main-content" className="flex-1">
-        <section className="home-workspace page-width" aria-labelledby="hero-title">
-          <div className="home-search">
-            <h1 id="hero-title">Tìm đồ thất lạc<br /><span>trong trường.</span></h1>
-            <p className="hero-description">Tra cứu tin báo mất, tin nhặt được đồ hoặc đăng tin mới. Gửi yêu cầu nhận đồ khi tìm thấy tin phù hợp.</p>
-            <form action="/items" method="get" className="home-search-form">
-              <label htmlFor="home-query">Bạn đang tìm món đồ gì?</label>
-              <div className="home-search-control">
-                <Search aria-hidden="true" className="size-5 shrink-0 text-primary" />
-                <input id="home-query" name="q" type="search" maxLength={120} enterKeyHint="search" placeholder="Ví dụ: ví da, tai nghe, thẻ sinh viên…" />
-                <Button type="submit"><span>Tìm đồ</span><ArrowRight aria-hidden="true" /></Button>
+      <CampusHeader authenticated={authenticated} />
+      <main id="main-content" className="feed-width home-main flex-1">
+        <div className="home-feature">
+          <section className="feed-panel home-hero" aria-labelledby="hero-title">
+            <p className="hero-kicker"><MapPin aria-hidden="true" /> Cộng đồng trong trường</p>
+            <h1 id="hero-title">Tìm đồ thất lạc<br />trong trường.</h1>
+            <p className="hero-description">Tra cứu tin báo mất và đồ nhặt được trong trường. Đăng tin để cộng đồng giúp bạn tìm lại đồ hoặc liên hệ đúng chủ nhân.</p>
+            <div className="home-mobile-search"><CampusSearch label="Tìm theo tên món đồ" /></div>
+            <div className="hero-actions">
+              <Button asChild><Link href="/items">Tìm trên bảng tin<ArrowUpRight aria-hidden="true" /></Link></Button>
+              <Button asChild variant="outline"><Link href="/items/new">Đăng tin báo</Link></Button>
+            </div>
+          </section>
+          <section className="feed-panel home-overview" aria-labelledby="overview-title">
+            <div className="overview-heading">
+              <h2 id="overview-title" className="feed-label">Tổng quan bảng tin</h2>
+              <Link href="/items" className="feed-text-link">Bảng tin<ArrowUpRight aria-hidden="true" /></Link>
+            </div>
+            <dl className="overview-grid">
+              {metricDetails.map(({ label, icon: Icon, tone }, index) => (
+                <div key={label} className="overview-metric" data-tone={tone}>
+                  <dt><Icon aria-hidden="true" />{label}</dt>
+                  <dd>{metrics[index] === null
+                    ? <span aria-label="Chưa có số liệu">—</span>
+                    : metrics[index]?.toLocaleString("vi-VN")}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+
+        <div className="feed-columns home-feed">
+          <section aria-labelledby="recent-heading" className="min-w-0">
+            <div className="home-feed-heading">
+              <h2 id="recent-heading">Tin báo mới nhất</h2>
+              <Link href="/items" className="feed-text-link">Xem tất cả<ArrowRight aria-hidden="true" /></Link>
+            </div>
+            <DiscoveryTypeTabs filters={emptyFilters} counts={{ "": recent?.total, LOST: lost, FOUND: found }} preview />
+            <nav className="home-categories" aria-label="Tìm theo danh mục">
+              <span>Danh mục:</span>
+              {categories.map(({ label, value, icon: Icon }) => (
+                <Link key={value} href={discoveryUrl({ ...emptyFilters, category: value })}><Icon aria-hidden="true" />{label}</Link>
+              ))}
+            </nav>
+            {recent?.items.length ? (
+              <div className="discovery-feed">
+                {recent.items.map(item => <DiscoveryCard key={item.id} item={item} showThumbnail={false} />)}
               </div>
-            </form>
-            <div className="home-categories" aria-label="Tìm theo danh mục">
-              {categories.map(category => <Link key={category.value} href={`/items?category=${category.value}`}>{category.label}<ArrowRight aria-hidden="true" className="size-3.5" /></Link>)}
-            </div>
-            <Link href="/items" className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline">Xem toàn bộ bảng tin<ArrowRight aria-hidden="true" className="size-4" /></Link>
-          </div>
-          <div className="return-board">
-            <div className="flex items-start justify-between gap-4"><h2>Bạn cần làm gì?</h2><HandHeart aria-hidden="true" className="mt-2 size-5 shrink-0 text-[#d3deee]" /></div>
-            <div className="return-route" aria-hidden="true">
-              <span className="route-object route-object-start"><Wallet className="size-7" /></span>
-              <svg viewBox="0 0 360 104" fill="none"><path className="route-track" d="M32 52H122C154 52 146 16 179 16H201C238 16 214 87 251 87H283C305 87 302 52 328 52" stroke="currentColor" strokeWidth="2" strokeDasharray="5 7" /><circle className="route-arrival" cx="328" cy="52" r="6" fill="currentColor" /></svg>
-              <span className="route-object route-object-end"><KeyRound className="size-7" /></span>
-            </div>
-            <div className="board-actions">
-              <Link href="/items?type=FOUND"><span><strong>Mình bị mất đồ</strong><small>Tìm trong các tin nhặt được</small></span><ArrowRight aria-hidden="true" className="size-5" /></Link>
-              <Link href="/items/new"><span><strong>Mình nhặt được đồ</strong><small>Đăng tin để tìm đúng chủ nhân</small></span><ArrowRight aria-hidden="true" className="size-5" /></Link>
-            </div>
-            <p className="board-note"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Xác minh chủ sở hữu trước khi bàn giao.</p>
-          </div>
-        </section>
+            ) : (
+              <div className="feed-panel home-feed-empty">
+                <span className="quick-action-icon"><Search aria-hidden="true" /></span>
+                <h3>{recent ? "Hiện chưa có tin báo nào" : "Chưa tải được tin báo"}</h3>
+                <p>{recent ? "Các tin báo mất và nhặt được sẽ xuất hiện tại đây." : "Bạn có thể thử mở bảng tin để tải lại danh sách."}</p>
+                {recent
+                  ? <Button asChild variant="outline"><Link href="/items/new">Đăng tin đầu tiên<ArrowRight aria-hidden="true" /></Link></Button>
+                  : <Button asChild variant="outline"><Link href="/items">Mở bảng tin<ArrowRight aria-hidden="true" /></Link></Button>}
+              </div>
+            )}
+          </section>
+          <FeedSidebar />
+        </div>
 
-        <div className="community-strip"><div className="page-width flex flex-wrap items-center justify-between gap-x-8 gap-y-3"><p><Check aria-hidden="true" />Dành cho sinh viên & cán bộ giảng viên</p><p><ShieldCheck aria-hidden="true" />Bằng chứng sở hữu được gửi riêng</p><a href="#how-it-works">Cách CampusFind hoạt động<ArrowDown aria-hidden="true" /></a></div></div>
-
-        <section id="how-it-works" className="page-width home-process" aria-labelledby="process-title">
-          <div className="section-intro"><h2 id="process-title">Cách sử dụng</h2><p>Tìm tin phù hợp, xác minh thông tin<br />và thống nhất thời gian bàn giao.</p></div>
-          <ol className="process-steps">
-            {steps.map((step, index) => <li key={step.title}><span className="step-number" aria-hidden="true">0{index + 1}</span><h3>{step.title}</h3><p>{step.text}</p></li>)}
+        <section id="how-it-works" className="feed-panel home-guide" aria-labelledby="process-title">
+          <div className="home-guide-heading">
+            <ShieldCheck aria-hidden="true" className="size-5 text-success" />
+            <h2 id="process-title">Cách sử dụng CampusFind</h2>
+          </div>
+          <ol>
+            {steps.map(({ title, text }, index) => (
+              <li key={title}>
+                <span className="guide-number" aria-hidden="true">0{index + 1}</span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
           </ol>
-        </section>
-
-        <section className="page-width pb-16 sm:pb-24" aria-labelledby="safety-title">
-          <div className="safety-panel">
-            <div><ShieldCheck aria-hidden="true" className="mb-5 size-7 text-primary" /><h2 id="safety-title">Lưu ý khi bàn giao</h2><p>Giữ lại một vài đặc điểm riêng của món đồ để đối chiếu. Đừng gửi mật khẩu, mã OTP hoặc ảnh giấy tờ định danh trong bằng chứng.</p><Button asChild variant="outline" className="mt-6"><Link href="/items/new">Đăng tin báo mới<ArrowRight aria-hidden="true" /></Link></Button></div>
-            <div className="safety-guidelines"><div><BadgeCheck aria-hidden="true" /><span><strong>Đối chiếu trước khi trao</strong><p>Người nhận cung cấp bằng chứng riêng. Không trao đồ chỉ dựa trên mô tả công khai.</p></span></div><div><MapPin aria-hidden="true" /><span><strong>Chọn điểm hẹn công cộng</strong><p>Ưu tiên khu vực bảo vệ, sảnh thư viện hoặc quầy hỗ trợ. Kiểm tra quy định và giờ làm việc của trường.</p></span></div><div><HandHeart aria-hidden="true" /><span><strong>Hoàn tất từ cả hai phía</strong><p>Người trao và người nhận cùng xác nhận sau khi việc bàn giao đã hoàn thành.</p></span></div></div>
-          </div>
         </section>
       </main>
       <CampusFooter />

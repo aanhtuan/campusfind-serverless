@@ -23,10 +23,10 @@ Search by item, category and campus location; publish lost or found reports; rev
 Preserve routes, filters, pagination, forms, validation, sessions, access controls and workflow actions. Photos remain private and are viewed through the existing detail flow. Keep consent and revocable contact sharing. Never imply that a campus office is an integrated custody service. No fabricated live reports, statistics or testimonials.
 
 ## Brand Commitments
-Keep the CampusFind name and Vietnamese interface. The user authorized a new visual direction and prioritized usability on 2026-11-17. They rejected green as the dominant color and delegated the replacement palette; use deep blue actions, cool white surfaces and restrained amber accents.
+Keep the CampusFind name and Vietnamese interface. Follow the supplied reference for the dark editorial shell: charcoal surfaces, warm off-white actions, serif display type, and muted semantic accents. Use green for found and successful states rather than as a dominant brand color.
 
 ## Evidence on Hand
-Existing application code and workflow tests. No supplied photography, testimonials or aggregate metrics. Any demonstration content must be labeled as illustrative.
+Existing application code and workflow tests. Overview counts come from reports visible on the public board and are shown as unavailable when the query fails. No supplied photography or testimonials. Any demonstration content must be labeled as illustrative.
 
 ## Product Principles
 - Put searching and reporting within immediate reach.

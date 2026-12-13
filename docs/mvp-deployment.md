@@ -71,6 +71,10 @@ For real local HTTP tests, use the local stack's own status/config in process en
 
 For browser tests, configure the Next build/runtime with the loopback URL/public key and a matching local `NEXT_PUBLIC_SITE_URL`, start on that site origin, and run `npm run test:workflow:browser` with the same local test environment and `LOCAL_APP_URL`. Playwright uses the installed Chromium (or `LOCAL_CHROMIUM_PATH`). No existing browser profile is used; isolated contexts test reporter, claimant, outsider and an explicitly provisioned local-only ADMIN. Do not point this fixture runner at a hosted server.
 
+Apply `20261213000100_claim_chat.sql` then `20261213000200_mutual_claim_confirmation.sql` and deploy the updated workflow function before releasing this UI. Active FOUND claims require the recipient's confirmation after holder approval; completed histories remain readable. Chat uses the authenticated database API and refreshes visible conversations automatically; Supabase Realtime is not required. Run `npm run test:workflow:browser -- --chat-only` to exercise confirmation, chat and appointment cards for FOUND and LOST on a disposable stack with Auth, PostgREST and the workflow Edge Function, even when Storage is disabled.
+
+Apply `20261213000300_claim_activity.sql` before releasing the notification bell and inbox. New claims, messages and appointment updates generate recipient-only entries in the same transaction; earlier activity is not backfilled.
+
 Stop only the named disposable stack when finished. Test sources roll back SQL suites and explicitly clean API/browser fixtures; no broad Cloud cleanup or database reset is needed.
 
 ## Official references checked

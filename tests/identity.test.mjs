@@ -10,12 +10,12 @@ const first='10000000-0000-4000-8000-000000000001', second='10000000-0000-4000-8
 const row={scope_type:'claim',scope_id:first,reporter_id:first,reporter_display_name:'Same Name',respondent_id:second,respondent_display_name:'Same Name',claim_id:first};
 test('duplicate names remain distinguishable and You belongs to verified viewer only',()=>{
   assert.notEqual(actorText(first,row,first),actorText(second,row,first));
-  assert.match(actorText(first,row,first),/Same Name \(Bạn\).*TK#/);
+  assert.equal(actorText(first,row,first),'Same Name (Bạn)');
   assert.doesNotMatch(actorText(second,row,first),/Bạn/);
-  assert.notEqual(actorText(first),actorText(second));
+  assert.equal(actorText(second,row,first),'Same Name');
 });
-test('empty display name retains stable participant identity',()=>{
-  assert.match(actorText(first,{...row,reporter_display_name:'  '}),/Thành viên.*0001/);
+test('empty names use a readable label and still mark the current viewer',()=>{
+  assert.equal(actorText(first,{...row,reporter_display_name:'  '},first),'Thành viên (Bạn)');
   assert.doesNotMatch(actorText(second,{...row,respondent_display_name:null}),/Same Name/);
 });
 test('actor lookup batches, deduplicates, bounds scope IDs and sends no arbitrary account lookup',async()=>{
@@ -31,7 +31,7 @@ test('empty scopes never call transport; unavailable projection leaves IDs usabl
   const client={rpc:()=>{throw new Error('must not call');}};
   assert.equal((await loadActorLabels(client)).size,0);
   assert.equal((await loadActorLabels({rpc:async()=>({error:{code:'PGRST202'}})},[first])).size,0);
-  assert.match(actorText(first,undefined,first),/Bạn.*TK#/);
+  assert.equal(actorText(first,undefined,first),'Thành viên (Bạn)');
 });
 
 require.extensions['.tsx'] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText, filename);
@@ -40,30 +40,26 @@ const { createElement } = require('react');
 const { ClaimActors, ReportActors } = require('../src/features/identity/actor-summary.tsx');
 const fixture = {id:first,claimant_id:second,status:'PENDING',owner_proof_submitted_at:null,ownership_verified_at:null,items:{reporter_id:first,type:'FOUND',status:'OPEN'},actors:{...row,reporter_display_name:'Reporter A',respondent_display_name:'Responder B'}};
 const render = claim => renderToStaticMarkup(createElement(ClaimActors,{claim,viewerId:first}));
-test('FOUND claimant is recipient; LOST responder is holder and next verification actor reverses',()=>{
-  const found=render(fixture);
-  assert.match(found,/Người yêu cầu nhận/);
-  assert.match(found,/Giao đồ:<\/strong> Reporter A/);
-  assert.match(found,/Nhận đồ:<\/strong> Responder B/);
-  assert.match(found,/Chờ người đăng tin xét duyệt: Reporter A/);
-  const lost={...fixture,status:'APPROVED',items:{...fixture.items,type:'LOST'}};
-  const waitingProof=render(lost);
-  assert.match(waitingProof,/Người phản hồi nhặt được/);
-  assert.match(waitingProof,/Giao đồ:<\/strong> Responder B/);
-  assert.match(waitingProof,/Nhận đồ:<\/strong> Reporter A/);
-  assert.match(waitingProof,/Chờ người báo mất gửi bằng chứng: Reporter A/);
-  lost.owner_proof_submitted_at='2026-11-09T00:00:00Z';
-  assert.match(render(lost),/Chờ người giữ đồ xác minh bằng chứng: Responder B/);
+test('FOUND and verified LOST assign each handover role once without showing account codes',()=>{
+  const found = {...fixture,status:'APPROVED',items:{...fixture.items,status:'IN_PROGRESS'}};
+  const lost = {...found,items:{...found.items,type:'LOST'},ownership_verified_at:'now'};
+  const html = render(found);
+  assert.match(html,/Người giao đồ<\/dt>\s*<dd[^>]*>Reporter A \(Bạn\)/);
+  assert.match(html,/Người nhận đồ<\/dt>\s*<dd[^>]*>Responder B/);
+  assert.doesNotMatch(html,/TK#|Người đăng tin|Người gửi yêu cầu/);
+  assert.match(render(lost),/Người giao đồ<\/dt>\s*<dd[^>]*>Responder B/);
+  assert.match(render(lost),/Người nhận đồ<\/dt>\s*<dd[^>]*>Reporter A \(Bạn\)/);
 });
-test('pending never implies completion; rejected claims on resolved items do not claim handover',()=>{
-  assert.match(render(fixture),/chưa hoàn tất bàn giao/);
+test('pending and rejected claims do not assign delivery roles or imply a successful handover',()=>{
+  assert.match(render(fixture),/Bạn cần xem và trả lời yêu cầu/);
+  assert.doesNotMatch(render(fixture),/Người giao đồ|Người nhận đồ|đã xác nhận trao nhận/);
   const rejected=render({...fixture,status:'REJECTED',items:{...fixture.items,status:'RESOLVED'}});
-  assert.match(rejected,/không có bàn giao theo yêu cầu này/);
-  assert.doesNotMatch(rejected,/Đã hoàn tất trao trả|Giao đồ:/);
+  assert.match(rejected,/Yêu cầu không được chấp thuận/);
+  assert.doesNotMatch(rejected,/đã xác nhận trao nhận|Người giao đồ/);
   const complete=render({...fixture,status:'APPROVED',items:{...fixture.items,status:'RESOLVED'}});
-  assert.match(complete,/Đã hoàn tất trao trả/);
-  assert.doesNotMatch(complete,/dự kiến/);
+  assert.match(complete,/Hai bên đã xác nhận trao nhận/);
 });
+
 test('unavailable labels do not falsely state no approved match; resolved LOST no longer says expected recipient',()=>{
   const unknown=renderToStaticMarkup(createElement(ReportActors,{item:{...fixture.items,id:first},viewerId:first}));
   assert.doesNotMatch(unknown,/Chưa duyệt/);
@@ -72,16 +68,20 @@ test('unavailable labels do not falsely state no approved match; resolved LOST n
   assert.doesNotMatch(done,/dự kiến/);
 });
 
-const {coordinationProgress}=require('../src/features/identity/progress.ts');
-test('handover progress names the actual waiting account after proposal, confirmation and paused issue',()=>{
-  const claim={...fixture,status:'APPROVED',items:{...fixture.items,type:'LOST',status:'IN_PROGRESS'},ownership_verified_at:'now'};
-  const handover={proposed_by:first,accepted_at:null,change_requested:false,reporter_confirmed_at:null,claimant_confirmed_at:null};
-  assert.match(coordinationProgress(claim,handover,[],first),/Chờ chấp thuận lịch hẹn: Responder B/);
-  assert.match(coordinationProgress(claim,{...handover,accepted_at:'now',reporter_confirmed_at:'now'},[],first),/Chờ xác nhận đã giao: Responder B/);
-  assert.doesNotMatch(coordinationProgress(claim,{...handover,accepted_at:'now',reporter_confirmed_at:'now'},[],first),/Chờ xác nhận đã nhận/);
-  const issue={status:'OPEN',reporter_resumed_at:'now',claimant_resumed_at:null};
-  assert.match(coordinationProgress(claim,handover,[issue],first),/Tạm dừng do sự cố.*Responder B/);
-  assert.match(coordinationProgress(claim,{...handover,change_requested:true},[],first),/gửi đề xuất mới/);
+const {claimNextStep, returnConfirmations}=require('../src/features/identity/progress.ts');
+test('unverified LOST tells the viewer which party acts next',()=>{
+  const lost={...fixture,status:'APPROVED',items:{...fixture.items,type:'LOST'}};
+  assert.match(claimNextStep(lost,first),/Bạn cần gửi bằng chứng/);
+  assert.match(claimNextStep(lost,second),/Đang chờ người báo mất gửi bằng chứng/);
+  const submitted={...lost,owner_proof_submitted_at:'now'};
+  assert.match(claimNextStep(submitted,first),/Đang chờ người giữ đồ kiểm tra/);
+  assert.match(claimNextStep(submitted,second),/Bạn cần kiểm tra bằng chứng/);
+});
+test('handover confirmations distinguish delivery from receipt when custody roles reverse',()=>{
+  const handover={reporter_confirmed_at:'now',claimant_confirmed_at:null};
+  assert.deepEqual(returnConfirmations(fixture,handover),{delivered:true,received:false});
+  const lost={...fixture,items:{...fixture.items,type:'LOST'}};
+  assert.deepEqual(returnConfirmations(lost,handover),{delivered:false,received:true});
 });
 
 const {workflowStatusLabel}=require('../src/features/workflow/labels.ts');

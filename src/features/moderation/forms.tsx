@@ -10,7 +10,7 @@ const initial = { message: "" };
 const control = "w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 function Message({ state }: { state: ActionResult }) {
   if (!state.message) return null;
-  return <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-sm font-semibold text-emerald-800" : "text-sm font-semibold text-destructive"}>{state.message}</p>;
+  return <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-sm font-semibold text-success" : "text-sm font-semibold text-destructive"}>{state.message}</p>;
 }
 
 export function ReportViolationForm({ item }: { item: string }) {

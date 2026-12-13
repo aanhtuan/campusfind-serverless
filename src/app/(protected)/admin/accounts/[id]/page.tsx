@@ -35,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0"><h2 className="break-words text-xl font-bold">{account.display_name || "Thành viên"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{accountCode(account.id)}</p></div>
-        <span className={`rounded-md px-3 py-1 text-sm font-semibold ${limited ? "bg-amber-100 text-amber-950" : "bg-muted text-muted-foreground"}`}>
+        <span className={`rounded-md px-3 py-1 text-sm font-semibold ${limited ? "bg-warning-light text-warning" : "bg-muted text-muted-foreground"}`}>
           {limited && account.limited_until ? `Hạn chế đến ${formatCampusDateTime(account.limited_until)}` : "Không bị hạn chế"}
         </span>
       </div>

@@ -8,25 +8,33 @@ import { DiscoveryShell, SearchFilters, DiscoveryResults } from "@/features/disc
 import { parseDiscoveryFilters, type SearchParameters } from "@/features/discovery/validation";
 import { listDiscovery } from "@/features/discovery/services";
 import { discoveryContext } from "@/features/discovery/queries";
+import { FeedSidebar } from "@/features/discovery/feed-sidebar";
 
 export const dynamic = "force-dynamic";
 async function DiscoveryListing({ searchParams }: { searchParams: Promise<SearchParameters> }) {
   const parsed = parseDiscoveryFilters(await searchParams);
-  if (!parsed.ok) return <DiscoveryShell><h1 className="mb-5 text-3xl font-semibold">Bảng tin đồ thất lạc</h1><SearchFilters filters={parsed.filters} /><p role="alert" className="rounded-lg border border-destructive/30 bg-white p-5 text-destructive">{parsed.error}</p></DiscoveryShell>;
   const { client, authenticated, userId } = await discoveryContext();
-  const results = await listDiscovery(client, parsed.filters);
-  const labels = userId ? await loadActorLabels(client, results.items.map(item => item.id)) : new Map();
+  const results = parsed.ok ? await listDiscovery(client, parsed.filters) : null;
+  const labels = userId && results ? await loadActorLabels(client, results.items.map(item => item.id)) : undefined;
   return (
-    <DiscoveryShell authenticated={authenticated}>
+    <DiscoveryShell authenticated={authenticated} feed>
       <div className="discovery-heading"><div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+        <h1 className="page-title">
           Bảng tin đồ thất lạc
         </h1>
         <p className="mt-2.5 max-w-2xl text-base text-muted-foreground leading-relaxed">
           Tìm đồ bị mất hoặc xem tin nhặt được trong trường.
         </p>
       </div><Button asChild variant="outline"><Link href="/items/new"><Plus aria-hidden="true" />Đăng tin mới</Link></Button></div>
-      <div className="discovery-layout"><SearchFilters filters={parsed.filters} /><DiscoveryResults filters={parsed.filters} {...results} labels={labels} viewerId={userId ?? undefined} /></div>
+      <div className="feed-columns">
+        <div className="discovery-layout">
+          <SearchFilters filters={parsed.filters} />
+          {results
+            ? <DiscoveryResults filters={parsed.filters} {...results} labels={labels} viewerId={userId ?? undefined} />
+            : <p role="alert" className="rounded-lg border border-destructive/30 bg-card p-5 text-destructive">Bộ lọc không hợp lệ. Hãy nhập từ khóa tối đa 120 ký tự và không dùng ký tự *.</p>}
+        </div>
+        <FeedSidebar />
+      </div>
     </DiscoveryShell>
   );
 }

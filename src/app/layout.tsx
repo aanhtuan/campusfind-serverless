@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { themeStartupScript } from "@/lib/theme";
 import "./globals.css";
 
 const campusFont = localFont({
@@ -18,5 +19,13 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="vi" className={campusFont.variable}><body><a href="#main-content" className="skip-link">Chuyển đến nội dung chính</a>{children}</body></html>;
+  return (
+    <html lang="vi" data-theme="dark" className={campusFont.variable} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeStartupScript }} /></head>
+      <body>
+        <a href="#main-content" className="skip-link">Chuyển đến nội dung chính</a>
+        {children}
+      </body>
+    </html>
+  );
 }

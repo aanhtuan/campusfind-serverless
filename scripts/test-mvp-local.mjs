@@ -73,6 +73,10 @@ try {
   const winner = approved.claimant_id === B.id ? B : C, outsider = winner === B ? C : B;
   pass('Concurrent Edge approval: exactly one winner, competing rejection and atomic IN_PROGRESS');
   const proposal = { claim_id: approved.id, location: 'Campus security office', meeting_at: new Date(Date.now() + 86400000).toISOString(), revision: 0 };
+  await workflow(A.client, 'propose_handover', proposal, false);
+  await workflow(A.client, 'confirm_claim_owner', { claim_id: approved.id }, false);
+  await workflow(outsider.client, 'confirm_claim_owner', { claim_id: approved.id }, false);
+  await workflow(winner.client, 'confirm_claim_owner', { claim_id: approved.id });
   await workflow(A.client, 'propose_handover', proposal);
   await workflow(outsider.client, 'accept_handover', { claim_id: approved.id, revision: 1 }, false);
   await workflow(winner.client, 'accept_handover', { claim_id: approved.id, revision: 0 }, false);

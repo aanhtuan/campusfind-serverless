@@ -177,6 +177,24 @@ test('auth operations hide provider credentials/errors and do not return session
   const service = createAuthService({ auth: { signInWithPassword: async () => ({ error: { message: token } }), signUp: async () => { throw new Error(token); }, resend: async () => ({ error: { message: token } }) } });
   for (const result of [await service.signInWithPassword({ email: 'x', password: 'test-only' }), await service.signUp({ email: 'x', password: 'test-only' }), await service.resendVerificationEmail('x')]) { assert.equal(result.ok, false); assert.ok(!JSON.stringify(result).includes(token)); }
 });
+test('login gives actionable feedback without disclosing provider errors', async () => {
+  const cases = [
+    [{ code: 'invalid_credentials' }, /Email hoặc mật khẩu chưa đúng/],
+    [{ code: 'email_not_confirmed' }, /Email chưa được xác minh/],
+    [{ status: 429 }, /chờ một lúc/],
+    [{ name: 'AuthRetryableFetchError', status: 0 }, /kiểm tra kết nối mạng/],
+    [{ status: 500 }, /Vui lòng thử lại sau/],
+  ];
+  for (const [error, text] of cases) {
+    const service = createAuthService({
+      auth: { signInWithPassword: async () => ({ error: { ...error, message: token } }) },
+    });
+    const result = await service.signInWithPassword({ email: 'user@example.invalid', password: 'test-only' });
+    assert.equal(result.ok, false);
+    assert.match(result.error, text);
+    assert.ok(!result.error.includes(token));
+  }
+});
 test('signOut uses local scope, resend uses signup and current user is verified remotely', async () => {
   let scope, resend;
   const service = createAuthService({ auth: { signOut: async input => { scope = input; return { error: null }; }, resend: async input => { resend = input; return { error: null }; }, getUser: async () => ({ data: { user }, error: null }), getSession: () => { throw new Error('not allowed'); } } });

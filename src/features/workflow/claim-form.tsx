@@ -55,11 +55,11 @@ export function ClaimForm({
       </div>
 
       {/* Security alert box */}
-      <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-300/80 bg-amber-50/70 p-4 text-xs text-amber-950 sm:text-sm">
-        <ShieldAlert className="size-5 text-amber-700 shrink-0 mt-0.5" />
+      <div className="mt-6 flex items-start gap-3 rounded-2xl border border-warning-border/80 bg-warning-light/70 p-4 text-xs text-warning sm:text-sm">
+        <ShieldAlert className="size-5 text-warning shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="font-bold text-amber-900">Nguyên tắc an toàn học đường</p>
-          <p className="text-xs leading-relaxed text-amber-800">
+          <p className="font-bold text-warning">Nguyên tắc an toàn học đường</p>
+          <p className="text-xs leading-relaxed text-warning">
             Nội dung trao đổi sẽ được mã hóa bảo mật và chỉ người đăng tin mới có quyền xem để xét duyệt. Tuyệt đối không gửi thông tin tài khoản ngân hàng, mã OTP hoặc giấy tờ tùy thân.
           </p>
         </div>
@@ -173,7 +173,7 @@ export function ClaimForm({
           role="status"
           className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-primary"
         >
-          <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+          <CheckCircle2 className="size-3.5 text-success shrink-0" />
           <span>{operation.message}</span>
         </p>
       )}

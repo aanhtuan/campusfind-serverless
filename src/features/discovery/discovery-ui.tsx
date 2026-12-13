@@ -21,6 +21,7 @@ import { categoryLabel } from "@/features/reports/category-labels";
 import { TypeBadge, StatusBadge } from "@/components/ui/badge";
 import { CampusHeader } from "@/components/layout/campus-header";
 import { CampusFooter } from "@/components/layout/campus-footer";
+import { cn } from "@/lib/utils";
 import { DISCOVERY_PAGE_SIZE, type DiscoveryItem, type DiscoverySummary } from "./services";
 import { DISCOVERY_MAX_PAGE, discoveryUrl, type DiscoveryFilters } from "./validation";
 import { DiscoveryFeed, DiscoveryThumbnail } from "./discovery-thumbnails";
@@ -28,14 +29,16 @@ import { DiscoveryFeed, DiscoveryThumbnail } from "./discovery-thumbnails";
 export function DiscoveryShell({
   children,
   authenticated = false,
+  feed = false,
 }: {
   children: ReactNode;
   authenticated?: boolean;
+  feed?: boolean;
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <CampusHeader authenticated={authenticated} />
-      <main id="main-content" className="page-width flex-1 py-10 sm:py-12">
+      <main id="main-content" className={cn(feed ? "feed-width" : "page-width", "flex-1 py-8 sm:py-11")}>
         {children}
       </main>
       <CampusFooter />
@@ -48,7 +51,7 @@ export function SearchFilters({ filters }: { filters: DiscoveryFilters }) {
   return (
     <form key={discoveryUrl(filters, filters.page)} action="/items" method="get" aria-label="Tìm kiếm và lọc đồ thất lạc" className="discovery-filters">
       <input type="hidden" name="type" value={filters.type} />
-      <label htmlFor="discovery-query">Tìm theo tên hoặc đặc điểm món đồ</label>
+      <label htmlFor="discovery-query">Tìm theo tên món đồ</label>
       <div className="discovery-search-row">
         <div className="relative min-w-0 flex-1">
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -68,34 +71,61 @@ export function SearchFilters({ filters }: { filters: DiscoveryFilters }) {
   );
 }
 
-export function DiscoveryCard({ item, labels, viewerId }: { item: DiscoverySummary; labels?: ActorLabels; viewerId?: string }) {
+export function DiscoveryCard({
+  item, labels, viewerId, showThumbnail = true,
+}: {
+  item: DiscoverySummary;
+  labels?: ActorLabels;
+  viewerId?: string;
+  showThumbnail?: boolean;
+}) {
   const isLost = item.type === "LOST";
   return (
     <article className="discovery-item">
-      <div className="discovery-card-header">
-        <div className="discovery-card-context">
-          <span>{categoryLabel(item.category)}</span>
-          <span>{isLost ? "Mất ngày " : "Nhặt ngày "}<time dateTime={item.event_date}>{item.event_date.split("-").reverse().join("/")}</time></span>
-        </div>
-        <TypeBadge type={item.type} showIcon={false} className="discovery-type" data-type={item.type} />
-      </div>
-      <div className="discovery-item-content">
-        <h3><Link href={`/items/${item.id}`}>{item.title}</Link></h3>
-        <div className="discovery-card-detail">
-          <div className="discovery-card-facts">
-            <dl className="discovery-item-meta">
-              <div><MapPin aria-hidden="true" /><dt className="sr-only">Vị trí</dt><dd>{item.location}</dd></div>
-            </dl>
-            <StatusBadge status={item.status} className="discovery-status" data-status={item.status} />
+      <div className="discovery-card-body">
+        <div className="discovery-item-content">
+          <div className="discovery-card-header">
+            <TypeBadge type={item.type} showIcon={false} className="discovery-type" />
+            <span className="discovery-category">{categoryLabel(item.category)}</span>
+            <span className="discovery-card-date">{isLost ? "Mất ngày " : "Nhặt ngày "}<time dateTime={item.event_date}>{item.event_date.split("-").reverse().join("/")}</time></span>
           </div>
-          <DiscoveryThumbnail itemId={item.id} title={item.title} category={item.category} />
+          <h3><Link href={`/items/${item.id}`}>{item.title}</Link></h3>
+          <p className="discovery-item-location"><MapPin aria-hidden="true" /><span className="sr-only">Vị trí: </span>{item.location}</p>
         </div>
+        {showThumbnail && <DiscoveryThumbnail itemId={item.id} title={item.title} category={item.category} />}
       </div>
       <div className="discovery-item-footer">
+        <StatusBadge status={item.status} className="discovery-status" />
         <ReportActors item={item} labels={labels} viewerId={viewerId} compact />
         <Link href={`/items/${item.id}`} aria-label={`Xem chi tiết: ${item.title}`} className="discovery-item-link">Chi tiết<ArrowRight aria-hidden="true" className="size-4" /></Link>
       </div>
     </article>
+  );
+}
+
+const typeTabs = [
+  { value: "", label: "Tất cả tin" },
+  { value: "LOST", label: "Đồ bị mất" },
+  { value: "FOUND", label: "Đồ nhặt được" },
+] as const;
+
+export function DiscoveryTypeTabs({
+  filters,
+  counts,
+  preview = false,
+}: {
+  filters: DiscoveryFilters;
+  counts?: Partial<Record<DiscoveryFilters["type"], number | null>>;
+  preview?: boolean;
+}) {
+  return (
+    <nav aria-label="Lọc theo loại tin" className="discovery-type-tabs">
+      {typeTabs.map(({ value, label }) => (
+        <Link key={value} href={discoveryUrl({ ...filters, type: value })} aria-current={filters.type === value ? (preview ? true : "page") : undefined}>
+          {label}{counts?.[value] != null && <span aria-hidden="true">{counts[value].toLocaleString("vi-VN")}</span>}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -118,11 +148,7 @@ export function DiscoveryResults({
 
   return (
     <section aria-labelledby="results-heading">
-      <nav aria-label="Lọc theo loại tin" className="discovery-type-tabs">
-        {([{ value: "", label: "Tất cả tin" }, { value: "LOST", label: "Đồ bị mất" }, { value: "FOUND", label: "Đồ nhặt được" }] as const).map(tab => (
-          <Link key={tab.value} href={discoveryUrl({ ...filters, type: tab.value })} aria-current={filters.type === tab.value ? "page" : undefined}>{tab.label}</Link>
-        ))}
-      </nav>
+      <DiscoveryTypeTabs filters={filters} />
       {filtered && <div className="discovery-active-filters" aria-label="Bộ lọc đang áp dụng">
         {filters.q && <Link href={discoveryUrl({ ...filters, q: "" })} aria-label={`Bỏ từ khóa: ${filters.q}`}>Từ khóa: {filters.q}<X aria-hidden="true" /></Link>}
         {filters.category && <Link href={discoveryUrl({ ...filters, category: "" })} aria-label={`Bỏ danh mục: ${categoryLabel(filters.category)}`}>{categoryLabel(filters.category)}<X aria-hidden="true" /></Link>}
@@ -155,7 +181,7 @@ export function DiscoveryResults({
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary">
             <Search className="size-7" />
           </div>
-          <h3 className="mt-5 text-xl font-bold text-foreground">
+          <h3 className="mt-5 text-base font-semibold text-foreground">
             {filtered
               ? "Không tìm thấy đồ vật phù hợp"
               : "Hiện chưa có tin báo nào"}
@@ -206,7 +232,7 @@ export function DiscoveryDetails({ item }: { item: DiscoveryItem }) {
       </div>
 
       {/* Title */}
-      <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">
+      <h1 className="mt-4 page-title text-foreground">
         {item.title}
       </h1>
 
@@ -252,7 +278,7 @@ export function DiscoveryDetails({ item }: { item: DiscoveryItem }) {
         <ShieldAlert aria-hidden="true" className="size-5 shrink-0 text-primary" />
         <div className="space-y-2 text-sm leading-relaxed">
           <p className="font-bold">Xác minh quyền sở hữu và nhận lại đồ an toàn</p>
-          <p className="text-muted-foreground">{item.type === "LOST" ? "Nếu đang giữ món đồ có thể phù hợp, hãy gửi phản hồi riêng cho người báo mất. Khi phản hồi được chọn, chủ đồ gửi bằng chứng để bạn đối chiếu trước khi thống nhất bàn giao. Không trao đồ chỉ dựa vào mô tả công khai." : "Với tin nhặt được đang mở, bạn có thể gửi bằng chứng riêng cho người đăng để được xét duyệt. Sau khi yêu cầu được chấp thuận, hai bên thống nhất điểm hẹn trong trường và cùng xác nhận bàn giao."} Không chia sẻ mật khẩu hoặc giấy tờ định danh trong bằng chứng.</p>
+          <p className="text-muted-foreground">{item.type === "LOST" ? "Nếu đang giữ món đồ có thể phù hợp, hãy gửi phản hồi riêng cho người báo mất. Khi phản hồi được chọn, chủ đồ gửi bằng chứng để bạn đối chiếu trước khi thống nhất bàn giao. Không trao đồ chỉ dựa vào mô tả công khai." : "Với tin nhặt được đang mở, bạn có thể gửi bằng chứng riêng cho người đăng để được xét duyệt. Sau khi người giữ đồ đối chiếu bằng chứng và bạn xác nhận đúng món đồ, hai bên có thể nhắn tin và hẹn gặp trong trường."} Không chia sẻ mật khẩu hoặc giấy tờ định danh trong bằng chứng.</p>
         </div>
       </div>
     </article>

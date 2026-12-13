@@ -58,6 +58,7 @@ export function AuthForm({
 
     setMessage("");
     setFailed(false);
+    setVisible(false);
 
     if (!result.success) {
       const issues: Record<string, string> = {};
@@ -105,8 +106,9 @@ export function AuthForm({
           return;
         }
         await initializeProfileName(client, user);
-        router.replace(returnTo);
-        router.refresh();
+        // Start a fresh request with the verified session. The router may still
+        // have the anonymous redirect cached from opening a protected link.
+        window.location.replace(returnTo);
       } else if (mode === "register") {
         form.reset();
         router.replace(`/verify-email?next=${encodeURIComponent(returnTo)}&sent=1`);
@@ -164,9 +166,9 @@ export function AuthForm({
       {loggedOut && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-900"
+          className="flex items-center gap-2 rounded-2xl border border-success-border bg-success-light p-3.5 text-xs font-semibold text-success"
         >
-          <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+          <CheckCircle2 className="size-4 text-success shrink-0" />
           <span>Bạn đã đăng xuất thành công khỏi hệ thống.</span>
         </div>
       )}
@@ -270,13 +272,13 @@ export function AuthForm({
               className={`flex items-start gap-2 rounded-2xl p-3.5 text-xs ${
                 failed
                   ? "border border-destructive/20 bg-destructive/10 text-destructive"
-                  : "border border-emerald-200 bg-emerald-50 text-emerald-900 font-medium"
+                  : "border border-success-border bg-success-light text-success font-medium"
               }`}
             >
               {failed ? (
                 <AlertCircle className="size-4 shrink-0 mt-0.5" />
               ) : (
-                <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-emerald-600" />
+                <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-success" />
               )}
               <span className="leading-relaxed">{message}</span>
             </div>

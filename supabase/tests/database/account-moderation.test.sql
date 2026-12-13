@@ -16,7 +16,7 @@ insert into items(id,reporter_id,type,title,category,location,event_date) values
  ('b2000000-0000-4000-8000-000000000005','b1000000-0000-4000-8000-000000000003','FOUND','Admin source','Other','Library',current_date);
 insert into claims(id,item_id,claimant_id,proof_text) values
  ('b3000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000002','b1000000-0000-4000-8000-000000000001','Private evidence for the existing handover');
-update claims set status='APPROVED' where id='b3000000-0000-4000-8000-000000000001';
+update claims set status='APPROVED', owner_confirmed_at=now() where id='b3000000-0000-4000-8000-000000000001';
 update items set status='IN_PROGRESS' where id='b2000000-0000-4000-8000-000000000002';
 
 select ok(not has_function_privilege('anon','public.campusfind_my_moderation_status()','execute'),'Anonymous cannot read member status');

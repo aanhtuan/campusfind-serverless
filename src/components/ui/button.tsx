@@ -4,20 +4,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors duration-200 cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&_svg]:pointer-events-none [&_svg]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors duration-200 cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:size-4",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-[#dae5f5]",
-        accent: "bg-accent text-accent-foreground hover:bg-[#edbb50]",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-foreground/15",
+        accent: "bg-accent text-accent-foreground hover:bg-accent/90",
         outline: "border border-input bg-card text-foreground hover:bg-secondary hover:border-primary",
         ghost: "text-foreground hover:bg-secondary hover:text-primary",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-rose-800",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/85",
       },
       size: {
         default: "min-h-11 px-4 py-2.5",
-        sm: "min-h-10 px-3 text-xs",
+        sm: "min-h-11 px-3 text-xs",
         lg: "min-h-12 px-6 text-sm",
         icon: "size-11 p-0",
       },

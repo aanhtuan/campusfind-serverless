@@ -24,7 +24,7 @@ export function ReportShell({
       <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Heading */}
         <div className="mb-8">
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="page-title text-foreground">
             {title}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -50,7 +50,7 @@ export function ReportCard({ report, labels, viewerId }: { report: ItemReport; l
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <TypeBadge type={report.type} />
         <StatusBadge status={report.status} />
-        {report.moderation_hidden_at && <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-950">Tin đang ẩn</span>}
+        {report.moderation_hidden_at && <span className="rounded-md bg-warning-light px-2 py-1 text-xs font-semibold text-warning">Tin đang ẩn</span>}
       </div>
 
       {/* Title */}
@@ -73,7 +73,7 @@ export function ReportCard({ report, labels, viewerId }: { report: ItemReport; l
           <dd className="font-medium text-foreground/85 truncate">{report.category}</dd>
         </div>
         <div className="flex items-center gap-2">
-          <MapPin className="size-3.5 text-orange-700 shrink-0" />
+          <MapPin className="size-3.5 text-warning shrink-0" />
           <dt className="sr-only">Khu vực</dt>
           <dd className="font-medium text-foreground/85 truncate">{report.location}</dd>
         </div>
